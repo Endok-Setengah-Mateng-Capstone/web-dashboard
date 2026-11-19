@@ -1,0 +1,43 @@
+import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { api, setOnUnauthorized } from './api'
+import Layout from './components/Layout'
+import type { Me } from './types'
+
+// ponytail: later tasks (GW2-GW9) replace these stubs route by route.
+const Placeholder = ({ title }: { title: string }) => <h1 className="text-xl font-semibold">{title}</h1>
+
+function RequireAuth() {
+  const navigate = useNavigate()
+  const [me, setMe] = useState<Me>()
+  useEffect(() => {
+    // Any 401 (initial check or a later call after the session expired) sends the user to /login.
+    setOnUnauthorized(() => navigate('/login', { replace: true }))
+    api.get<Me>('/api/guru/me').then(setMe, () => {})
+    return () => setOnUnauthorized(() => {})
+  }, [navigate])
+  return me ? <Layout me={me} /> : <p className="p-4">Memuat...</p>
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Placeholder title="Masuk" />} />
+      <Route element={<RequireAuth />}>
+        <Route index element={<Placeholder title="Daftar Ujian" />} />
+        <Route path="exams/new" element={<Placeholder title="Buat Ujian" />} />
+        <Route path="exams/:id" element={<Placeholder title="Detail Ujian" />} />
+        <Route path="exams/:id/edit" element={<Placeholder title="Ubah Ujian" />} />
+        <Route path="exams/:id/questions" element={<Placeholder title="Soal" />} />
+        <Route path="exams/:id/review" element={<Placeholder title="Pelanggaran" />} />
+        <Route path="exams/:id/review/:nisn" element={<Placeholder title="Pelanggaran Siswa" />} />
+        <Route path="exams/:id/live" element={<Placeholder title="Monitor" />} />
+        <Route path="exams/:id/readiness" element={<Placeholder title="Kesiapan" />} />
+        <Route path="exams/:id/results" element={<Placeholder title="Hasil" />} />
+        <Route path="admin/accounts" element={<Placeholder title="Akun Guru" />} />
+        <Route path="admin/students" element={<Placeholder title="Siswa" />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}
