@@ -9,6 +9,8 @@ import Login from './pages/Login'
 import Accounts from './pages/Accounts'
 import Students from './pages/Students'
 import Questions from './pages/Questions'
+import Review from './pages/Review'
+import ReviewStudent from './pages/ReviewStudent'
 import type { Me } from './types'
 
 // ponytail: later tasks (GW2-GW9) replace these stubs route by route.
@@ -47,8 +49,8 @@ export default function App() {
         <Route path="exams/:id" element={<ExamDetail />} />
         <Route path="exams/:id/edit" element={<ExamForm />} />
         <Route path="exams/:id/questions" element={<Questions />} />
-        <Route path="exams/:id/review" element={<Placeholder title="Pelanggaran" />} />
-        <Route path="exams/:id/review/:nisn" element={<Placeholder title="Pelanggaran Siswa" />} />
+        <Route path="exams/:id/review" element={<Review />} />
+        <Route path="exams/:id/review/:nisn" element={<ReviewStudent />} />
         <Route path="exams/:id/live" element={<Placeholder title="Monitor" />} />
         <Route path="exams/:id/readiness" element={<Placeholder title="Kesiapan" />} />
         <Route path="exams/:id/results" element={<Placeholder title="Hasil" />} />
