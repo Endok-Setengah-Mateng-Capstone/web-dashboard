@@ -43,7 +43,7 @@ describe('ExamDetail', () => {
   })
 
   it('regenerateAsksConfirmationAndUpdatesVersion', async () => {
-    mockFetch({
+    const f = mockFetch({
       'GET /api/guru/exams/e1': { status: 200, body: exam({ status: 'PUBLISHED', version: 1, token: 'OLD' }) },
       'POST /api/guru/exams/e1/regenerate-token': { status: 200, body: exam({ status: 'PUBLISHED', version: 2, token: 'NEW' }) },
     })
@@ -53,6 +53,7 @@ describe('ExamDetail', () => {
     await userEvent.click(btn)
     expect(confirm).toHaveBeenCalledWith('Token lama tidak berlaku lagi. Lanjutkan?')
     expect(screen.getByLabelText('Token ujian').textContent).toBe('OLD')
+    expect(f.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(false)
     await userEvent.click(btn)
     expect(await screen.findByText('NEW')).toBeTruthy()
     expect(screen.getByText(/Versi: 2/)).toBeTruthy()
@@ -79,10 +80,25 @@ describe('ExamDetail', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Gagal menyalin, salin token secara manual')
   })
 
-  it('unpublishSendsEmptyBodyAndShowsNetworkError', async () => {
-    mockFetch({ 'GET /api/guru/exams/e1': { status: 200, body: exam({ status: 'PUBLISHED', version: 1, token: 'T' }) } })
+  it('unpublishSendsEmptyBodyAndKeepsToken', async () => {
+    const f = mockFetch({
+      'GET /api/guru/exams/e1': { status: 200, body: exam({ status: 'PUBLISHED', version: 1, token: 'T' }) },
+      'POST /api/guru/exams/e1/unpublish': { status: 200, body: exam({ status: 'DRAFT', version: 1, token: 'T' }) },
+    })
     renderPage()
     await userEvent.click(await screen.findByRole('button', { name: 'Batalkan terbit' }))
-    expect((await screen.findByRole('alert')).textContent).toBe('Tidak ditemukan')
+    expect(await screen.findByRole('button', { name: 'Terbitkan' })).toBeTruthy()
+    expect(screen.getByLabelText('Token ujian').textContent).toBe('T')
+    const post = f.mock.calls.find(([, i]) => i?.method === 'POST')![1]!
+    expect(post.body).toBe('{}')
+  })
+
+  it('networkErrorShowsIndonesianMessage', async () => {
+    mockFetch({ 'GET /api/guru/exams/e1': { status: 200, body: exam({ status: 'PUBLISHED', token: 'T' }) } })
+    renderPage()
+    const btn = await screen.findByRole('button', { name: 'Batalkan terbit' })
+    globalThis.fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch')) as typeof fetch
+    await userEvent.click(btn)
+    expect((await screen.findByRole('alert')).textContent).toBe('Tidak dapat terhubung ke server')
   })
 })
