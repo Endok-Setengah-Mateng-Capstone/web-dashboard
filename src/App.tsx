@@ -16,8 +16,6 @@ import Live from './pages/Live'
 import Readiness from './pages/Readiness'
 import type { Me } from './types'
 
-// ponytail: later tasks (GW2-GW9) replace these stubs route by route.
-
 function RequireAuth() {
   const navigate = useNavigate()
   const [me, setMe] = useState<Me>()
