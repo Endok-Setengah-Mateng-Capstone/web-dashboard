@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import App from './../App'
 import { mockFetch } from '../test/mockFetch'
 
@@ -46,6 +46,24 @@ describe('Login', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Keluar' }))
     await screen.findByRole('heading', { name: 'Masuk' })
     expect(fetchMock.mock.calls.some(([u, i]) => u === '/api/guru/logout' && i?.method === 'POST')).toBe(true)
+  })
+
+  it('logoutFailureStaysAndShowsError', async () => {
+    mockFetch({
+      'GET /api/guru/me': { status: 200, body: me },
+      'POST /api/guru/logout': { status: 500, body: { error: 'Server error' } },
+    })
+    renderAt('/')
+    await userEvent.click(await screen.findByRole('button', { name: 'Keluar' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Gagal keluar, coba lagi.')
+    expect(screen.queryByRole('heading', { name: 'Masuk' })).toBeNull()
+  })
+
+  it('offlineLoginShowsIndonesianMessage', async () => {
+    globalThis.fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch')) as typeof fetch
+    renderAt('/login')
+    await fillAndSubmit()
+    expect((await screen.findByRole('alert')).textContent).toBe('Tidak dapat terhubung ke server')
   })
 
   it('inputsHaveAccessibleLabels', () => {
