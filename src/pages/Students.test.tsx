@@ -22,7 +22,7 @@ describe('Students', () => {
     const t = await screen.findByRole('table', { name: 'Kesalahan impor' })
     expect(t.querySelectorAll('tbody tr')).toHaveLength(2)
     expect(t.textContent).toContain('NISN harus berupa angka')
-    expect(t.textContent).toContain('5')
+    expect([...t.querySelectorAll('tbody tr')].map((r) => r.firstElementChild!.textContent)).toEqual(['3', '5'])
   })
 
   it('successfulImportReloadsList', async () => {
@@ -60,7 +60,7 @@ describe('Students', () => {
     await screen.findByText('Ani Lestari')
     const u = userEvent.setup()
     await u.click(screen.getByRole('button', { name: 'Reset password' }))
-    await u.type(screen.getByLabelText('Password baru'), 'newpass')
+    await u.type(screen.getByLabelText('Password baru untuk Ani Lestari (1234567890)'), 'newpass')
     await u.click(screen.getByRole('button', { name: 'Simpan' }))
     await screen.findByRole('status')
     const post = f.mock.calls.find(([, i]) => i?.method === 'POST')!

@@ -7,6 +7,7 @@ const input = 'rounded border px-2 py-1'
 export default function Accounts() {
   const [rows, setRows] = useState<Account[]>([])
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const [form, setForm] = useState({ username: '', name: '', password: '' })
   const field = (k: keyof typeof form) => ({
     value: form[k],
@@ -20,12 +21,15 @@ export default function Accounts() {
   async function submit(e: FormEvent) {
     e.preventDefault()
     setError('')
+    setBusy(true)
     try {
       const a = await api.send<Account>('POST', '/api/guru/admin/accounts', form)
       setRows((r) => [...r, a])
       setForm({ username: '', name: '', password: '' })
     } catch (err) {
       setError((err as Error).message)
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -37,7 +41,7 @@ export default function Accounts() {
         <label className="flex flex-col">Username<input className={input} required {...field('username')} /></label>
         <label className="flex flex-col">Nama<input className={input} required {...field('name')} /></label>
         <label className="flex flex-col">Password<input className={input} type="password" required {...field('password')} /></label>
-        <button className="rounded bg-slate-800 px-3 py-1 text-white">Tambah guru</button>
+        <button disabled={busy} className="rounded bg-slate-800 px-3 py-1 text-white disabled:opacity-50">Tambah guru</button>
       </form>
       <table className="w-full border text-left">
         <thead className="bg-slate-100">

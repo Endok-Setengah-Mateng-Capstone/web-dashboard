@@ -10,8 +10,9 @@ export default function Students() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [rowErrors, setRowErrors] = useState<RowError[]>([])
-  const [resetNisn, setResetNisn] = useState<string>()
+  const [target, setTarget] = useState<Student>()
   const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
 
   const load = useCallback(
     () => api.get<Student[]>('/api/guru/admin/students').then(setRows, (e: Error) => setError(e.message)),
@@ -22,10 +23,13 @@ export default function Students() {
   async function run(fn: () => Promise<void>) {
     setError('')
     setNotice('')
+    setBusy(true)
     try {
       await fn()
     } catch (e) {
       setError((e as Error).message)
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -49,16 +53,16 @@ export default function Students() {
 
   const toggle = (s: Student) =>
     run(async () => {
-      const r = await api.send<{ active: boolean }>('POST', `/api/guru/admin/students/${s.nisn}/toggle`)
+      const r = await api.send<{ active: boolean }>('POST', `/api/guru/admin/students/${encodeURIComponent(s.nisn)}/toggle`)
       setRows((l) => l.map((x) => (x.nisn === s.nisn ? { ...x, active: r.active } : x)))
     })
 
   const reset = (e: FormEvent) => {
     e.preventDefault()
     return run(async () => {
-      await api.send('POST', `/api/guru/admin/students/${resetNisn}/reset-password`, { password })
+      await api.send('POST', `/api/guru/admin/students/${encodeURIComponent(target!.nisn)}/reset-password`, { password })
       setNotice('Password diganti')
-      setResetNisn(undefined)
+      setTarget(undefined)
       setPassword('')
     })
   }
@@ -72,6 +76,7 @@ export default function Students() {
         Impor CSV
         <input
           type="file"
+          disabled={busy}
           accept=".csv"
           onChange={(e) => {
             const input = e.target
@@ -80,14 +85,14 @@ export default function Students() {
         />
       </label>
       {rowErrors.length > 0 && <RowErrors errors={rowErrors} />}
-      {resetNisn && (
+      {target && (
         <form onSubmit={reset} className="flex items-end gap-2">
           <label className="flex flex-col">
-            Password baru
+            Password baru untuk {target.name} ({target.nisn})
             <input className="rounded border px-2 py-1" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
           </label>
-          <button className={btn}>Simpan</button>
-          <button type="button" className={btn} onClick={() => setResetNisn(undefined)}>Batal</button>
+          <button className={btn} disabled={busy}>Simpan</button>
+          <button type="button" className={btn} onClick={() => setTarget(undefined)}>Batal</button>
         </form>
       )}
       <table className="w-full border text-left">
@@ -100,8 +105,8 @@ export default function Students() {
               <td className="p-2">{s.nisn}</td><td className="p-2">{s.name}</td><td className="p-2">{s.className}</td>
               <td className="p-2">{s.active ? 'Aktif' : 'Nonaktif'}</td>
               <td className="flex gap-2 p-2">
-                <button className={btn} onClick={() => setResetNisn(s.nisn)}>Reset password</button>
-                <button className={btn} onClick={() => toggle(s)}>{s.active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                <button className={btn} disabled={busy} onClick={() => setTarget(s)}>Reset password</button>
+                <button className={btn} disabled={busy} onClick={() => toggle(s)}>{s.active ? 'Nonaktifkan' : 'Aktifkan'}</button>
               </td>
             </tr>
           ))}
