@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { ApiError, api, setOnUnauthorized } from './api'
 import Layout from './components/Layout'
+import Login from './pages/Login'
 import type { Me } from './types'
 
 // ponytail: later tasks (GW2-GW9) replace these stubs route by route.
@@ -33,7 +34,7 @@ function RequireAuth() {
 export default function App() {
   return (
     <Routes>
-      <Route path="/login" element={<Placeholder title="Masuk" />} />
+      <Route path="/login" element={<Login />} />
       <Route element={<RequireAuth />}>
         <Route index element={<Placeholder title="Daftar Ujian" />} />
         <Route path="exams/new" element={<Placeholder title="Buat Ujian" />} />

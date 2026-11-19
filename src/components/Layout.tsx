@@ -1,7 +1,13 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { api } from '../api'
 import type { Me } from '../types'
 
 export default function Layout({ me }: { me: Me }) {
+  const navigate = useNavigate()
+  const logout = async () => {
+    await api.send('POST', '/api/guru/logout').catch(() => {}) // session is gone either way; leave the page
+    navigate('/login', { replace: true })
+  }
   const link = 'px-3 py-1 rounded hover:bg-slate-200'
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -16,6 +22,7 @@ export default function Layout({ me }: { me: Me }) {
           )}
         </nav>
         <span className="ml-auto">{me.name}</span>
+        <button type="button" onClick={logout} className="rounded px-3 py-1 hover:bg-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600">Keluar</button>
       </header>
       <main className="p-4">
         <Outlet />
