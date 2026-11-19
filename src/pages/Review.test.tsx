@@ -45,6 +45,20 @@ describe('Review', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Tidak boleh')
   })
 
+  it('errorAfterFilterChangeClearsOldRows', async () => {
+    let fail = false
+    globalThis.fetch = (async () =>
+      fail
+        ? new Response(JSON.stringify({ error: 'Gagal' }), { status: 500, headers: { 'Content-Type': 'application/json' } })
+        : new Response(JSON.stringify([row({ name: 'Budi' })]), { status: 200 })) as typeof fetch
+    renderReview()
+    await screen.findByText('Budi')
+    fail = true
+    await userEvent.click(screen.getByLabelText('Hanya pelanggaran'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Gagal')
+    expect(screen.queryByText('Budi')).toBeNull()
+  })
+
   it('studentPageShowsCountsAndTimeline', async () => {
     mockFetch({
       'GET /api/guru/exams/e1/review/123': {
@@ -82,6 +96,8 @@ describe('CategoryBadge', () => {
 describe('source', () => {
   it('noDangerouslySetInnerHTMLInSource', () => {
     const files = import.meta.glob('/src/**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+    expect(Object.keys(files)).toContain('/src/App.tsx')
+    expect(Object.keys(files).length).toBeGreaterThan(10)
     const bad = Object.entries(files).filter(([p, s]) => !p.endsWith('Review.test.tsx') && s.includes('dangerouslySetInnerHTML'))
     expect(bad).toEqual([])
   })

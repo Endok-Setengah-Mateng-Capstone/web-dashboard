@@ -27,7 +27,7 @@ export default function Review() {
     let stale = false
     api.get<ReviewRow[]>(`${base}/review${qs ? `?${qs}` : ''}`).then(
       (r) => { if (!stale) { setRows(r); setError('') } },
-      (e) => { if (!stale) setError(errorMessage(e)) },
+      (e) => { if (!stale) { setRows(undefined); setError(errorMessage(e)) } },
     )
     return () => { stale = true } // ignore out-of-order answers while typing
   }, [base, nisn, category, only])
