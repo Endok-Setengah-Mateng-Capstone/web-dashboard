@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
-import { api, setOnUnauthorized } from './api'
+import { ApiError, api, setOnUnauthorized } from './api'
 import Layout from './components/Layout'
 import type { Me } from './types'
 
@@ -10,13 +10,24 @@ const Placeholder = ({ title }: { title: string }) => <h1 className="text-xl fon
 function RequireAuth() {
   const navigate = useNavigate()
   const [me, setMe] = useState<Me>()
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     // Any 401 (initial check or a later call after the session expired) sends the user to /login.
     setOnUnauthorized(() => navigate('/login', { replace: true }))
-    api.get<Me>('/api/guru/me').then(setMe, () => {})
+    setFailed(false)
+    api.get<Me>('/api/guru/me').then(setMe, (e: unknown) => setFailed(!(e instanceof ApiError && e.status === 401)))
     return () => setOnUnauthorized(() => {})
-  }, [navigate])
-  return me ? <Layout me={me} /> : <p className="p-4">Memuat...</p>
+  }, [navigate, attempt])
+  if (me) return <Layout me={me} />
+  if (failed)
+    return (
+      <div className="p-4">
+        <p role="alert">Gagal memuat data, coba lagi.</p>
+        <button className="mt-2 rounded border px-3 py-1" onClick={() => setAttempt((n) => n + 1)}>Muat ulang</button>
+      </div>
+    )
+  return <p className="p-4">Memuat...</p>
 }
 
 export default function App() {
