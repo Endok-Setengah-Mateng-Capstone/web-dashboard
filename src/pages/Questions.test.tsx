@@ -1,0 +1,102 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { describe, expect, it } from 'vitest'
+import { mockFetch, type MockRoutes } from '../test/mockFetch'
+import Questions from './Questions'
+
+const exam = (status: string) => ({ id: 'e1', title: 'UTS', status })
+const q = {
+  id: 'q1', no: 1, text: 'Hasil 2+3?', qtype: 'SINGLE', points: 2.5, hasImage: true,
+  options: [{ id: 'o1', text: '4', isCorrect: false }, { id: 'o2', text: '5', isCorrect: true }],
+}
+const base = (status = 'DRAFT'): MockRoutes => ({
+  'GET /api/guru/exams/e1': { status: 200, body: exam(status) },
+  'GET /api/guru/exams/e1/questions': { status: 200, body: [q] },
+})
+const renderPage = () =>
+  render(
+    <MemoryRouter initialEntries={['/exams/e1/questions']}>
+      <Routes><Route path="exams/:id/questions" element={<Questions />} /></Routes>
+    </MemoryRouter>,
+  )
+
+describe('Questions', () => {
+  it('showsCardWithCommaPointsAndImageAlt', async () => {
+    mockFetch(base())
+    renderPage()
+    await screen.findByText(/2,5 poin/)
+    expect(screen.getByAltText('Gambar soal 1').getAttribute('src')).toBe('/api/guru/questions/q1/image')
+  })
+
+  it('singleTypeUsesRadioMultiUsesCheckbox', async () => {
+    mockFetch(base())
+    renderPage()
+    expect(await screen.findByLabelText('Kunci opsi A')).toHaveProperty('type', 'radio')
+    await userEvent.selectOptions(screen.getByLabelText('Tipe soal'), 'MULTI')
+    expect(screen.getByLabelText('Kunci opsi A')).toHaveProperty('type', 'checkbox')
+  })
+
+  it('oversizeImageRejectedBeforeUpload', async () => {
+    const f = mockFetch(base())
+    renderPage()
+    const input = await screen.findByLabelText(/^Gambar \(opsional/)
+    await userEvent.upload(input, new File([new Uint8Array(300 * 1024 + 1)], 'big.png', { type: 'image/png' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Gambar maksimal 300 KB')
+    expect(f.mock.calls.every(([, i]) => i?.method !== 'POST')).toBe(true)
+  })
+
+  it('submitSendsFormDataFieldsMatchingContract', async () => {
+    const f = mockFetch({ ...base(), 'POST /api/guru/exams/e1/questions': { status: 201, body: q } })
+    renderPage()
+    await userEvent.type(await screen.findByLabelText('Teks soal'), 'Soal baru')
+    await userEvent.selectOptions(screen.getByLabelText('Tipe soal'), 'MULTI')
+    await userEvent.clear(screen.getByLabelText('Bobot (poin)'))
+    await userEvent.type(screen.getByLabelText('Bobot (poin)'), '2.5')
+    await userEvent.type(screen.getByLabelText('Opsi A'), 'x')
+    await userEvent.type(screen.getByLabelText('Opsi B'), 'y')
+    await userEvent.click(screen.getByLabelText('Kunci opsi B'))
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan soal' }))
+    await waitFor(() => expect(f.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(true))
+    const fd = f.mock.calls.find(([, i]) => i?.method === 'POST')![1]!.body as FormData
+    expect(fd.get('text')).toBe('Soal baru')
+    expect(fd.get('qtype')).toBe('MULTI')
+    expect(fd.get('points')).toBe('2.5')
+    expect(fd.getAll('option_text')).toEqual(['x', 'y'])
+    expect(fd.getAll('correct')).toEqual(['1'])
+  })
+
+  it('serverValidationMessageShown', async () => {
+    mockFetch({ ...base(), 'POST /api/guru/exams/e1/questions': { status: 422, body: { error: 'Soal pilihan tunggal harus punya tepat satu kunci' } } })
+    renderPage()
+    await userEvent.type(await screen.findByLabelText('Teks soal'), 'S')
+    await userEvent.type(screen.getByLabelText('Opsi A'), 'x')
+    await userEvent.type(screen.getByLabelText('Opsi B'), 'y')
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan soal' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Soal pilihan tunggal harus punya tepat satu kunci')
+  })
+
+  it('csvImportErrorsShown', async () => {
+    mockFetch({
+      ...base(),
+      'POST /api/guru/exams/e1/questions/import': { status: 422, body: { errors: [{ line: 4, message: 'Kunci E tidak ada pada pilihan' }] } },
+    })
+    renderPage()
+    await userEvent.upload(await screen.findByLabelText('Berkas CSV'), new File(['x'], 'a.csv', { type: 'text/csv' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Impor' }))
+    await screen.findByText('Kunci E tidak ada pada pilihan')
+    expect(screen.getByText('4')).toBeTruthy()
+  })
+
+  it('publishedExamShowsVersionWarning', async () => {
+    mockFetch(base('PUBLISHED'))
+    renderPage()
+    await screen.findByText('Mengubah soal akan menerbitkan versi baru; siswa akan mengunduh ulang')
+  })
+
+  it('offlineShowsIndonesianMessage', async () => {
+    globalThis.fetch = (() => Promise.reject(new TypeError('x'))) as typeof fetch
+    renderPage()
+    expect((await screen.findByRole('alert')).textContent).toBe('Tidak dapat terhubung ke server')
+  })
+})
