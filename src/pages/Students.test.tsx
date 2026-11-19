@@ -1,0 +1,69 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import Students from './Students'
+import { mockFetch } from '../test/mockFetch'
+
+const ani = { nisn: '1234567890', name: 'Ani Lestari', className: 'XII IPA 1', active: true }
+const csv = () => new File(['nisn,nama,kelas,password\n'], 's.csv', { type: 'text/csv' })
+
+describe('Students', () => {
+  it('importErrorsShownPerLine', async () => {
+    mockFetch({
+      'GET /api/guru/admin/students': { status: 200, body: [ani] },
+      'POST /api/guru/admin/students/import': {
+        status: 422,
+        body: { errors: [{ line: 3, message: 'NISN harus berupa angka' }, { line: 5, message: 'NISN dobel dengan baris 2' }] },
+      },
+    })
+    render(<Students />)
+    await screen.findByText('Ani Lestari')
+    await userEvent.upload(screen.getByLabelText('Impor CSV'), csv())
+    const t = await screen.findByRole('table', { name: 'Kesalahan impor' })
+    expect(t.querySelectorAll('tbody tr')).toHaveLength(2)
+    expect(t.textContent).toContain('NISN harus berupa angka')
+    expect(t.textContent).toContain('5')
+  })
+
+  it('successfulImportReloadsList', async () => {
+    const f = mockFetch({
+      'GET /api/guru/admin/students': { status: 200, body: [ani] },
+      'POST /api/guru/admin/students/import': { status: 200, body: { imported: 30 } },
+    })
+    render(<Students />)
+    await screen.findByText('Ani Lestari')
+    await userEvent.upload(screen.getByLabelText('Impor CSV'), csv())
+    expect((await screen.findByRole('status')).textContent).toBe('30 siswa diimpor')
+    await waitFor(() => expect(f.mock.calls.filter(([, i]) => (i?.method ?? 'GET') === 'GET')).toHaveLength(2))
+    const post = f.mock.calls.find(([, i]) => i?.method === 'POST')!
+    expect((post[1]!.body as FormData).get('file')).toBeInstanceOf(File)
+  })
+
+  it('toggleUpdatesStatus', async () => {
+    mockFetch({
+      'GET /api/guru/admin/students': { status: 200, body: [ani] },
+      'POST /api/guru/admin/students/1234567890/toggle': { status: 200, body: { active: false } },
+    })
+    render(<Students />)
+    await screen.findByText('Aktif')
+    await userEvent.click(screen.getByRole('button', { name: 'Nonaktifkan' }))
+    await screen.findByText('Nonaktif')
+    screen.getByRole('button', { name: 'Aktifkan' })
+  })
+
+  it('resetPasswordSendsNewPassword', async () => {
+    const f = mockFetch({
+      'GET /api/guru/admin/students': { status: 200, body: [ani] },
+      'POST /api/guru/admin/students/1234567890/reset-password': { status: 204 },
+    })
+    render(<Students />)
+    await screen.findByText('Ani Lestari')
+    const u = userEvent.setup()
+    await u.click(screen.getByRole('button', { name: 'Reset password' }))
+    await u.type(screen.getByLabelText('Password baru'), 'newpass')
+    await u.click(screen.getByRole('button', { name: 'Simpan' }))
+    await screen.findByRole('status')
+    const post = f.mock.calls.find(([, i]) => i?.method === 'POST')!
+    expect(JSON.parse(post[1]!.body as string)).toEqual({ password: 'newpass' })
+  })
+})

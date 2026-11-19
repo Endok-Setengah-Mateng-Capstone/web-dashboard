@@ -3,6 +3,8 @@ import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { ApiError, api, setOnUnauthorized } from './api'
 import Layout from './components/Layout'
 import Login from './pages/Login'
+import Accounts from './pages/Accounts'
+import Students from './pages/Students'
 import type { Me } from './types'
 
 // ponytail: later tasks (GW2-GW9) replace these stubs route by route.
@@ -46,8 +48,8 @@ export default function App() {
         <Route path="exams/:id/live" element={<Placeholder title="Monitor" />} />
         <Route path="exams/:id/readiness" element={<Placeholder title="Kesiapan" />} />
         <Route path="exams/:id/results" element={<Placeholder title="Hasil" />} />
-        <Route path="admin/accounts" element={<Placeholder title="Akun Guru" />} />
-        <Route path="admin/students" element={<Placeholder title="Siswa" />} />
+        <Route path="admin/accounts" element={<Accounts />} />
+        <Route path="admin/students" element={<Students />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
