@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { ApiError, api, setOnUnauthorized } from './api'
 import Layout from './components/Layout'
+import ExamDetail from './pages/ExamDetail'
 import ExamForm from './pages/ExamForm'
 import Exams from './pages/Exams'
 import Login from './pages/Login'
@@ -43,7 +44,7 @@ export default function App() {
       <Route element={<RequireAuth />}>
         <Route index element={<Exams />} />
         <Route path="exams/new" element={<ExamForm />} />
-        <Route path="exams/:id" element={<Placeholder title="Detail Ujian" />} />
+        <Route path="exams/:id" element={<ExamDetail />} />
         <Route path="exams/:id/edit" element={<ExamForm />} />
         <Route path="exams/:id/questions" element={<Questions />} />
         <Route path="exams/:id/review" element={<Placeholder title="Pelanggaran" />} />
