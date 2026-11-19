@@ -50,7 +50,7 @@ export default function Results() {
                 <td>{nilaiFmt.format(r.nilai)}</td>
                 <td>{r.submittedAtWib ?? 'Belum kumpul'}</td>
                 <td>{r.violationCount}</td>
-                <td>{r.clockUnverifiedCount ?? 0}</td>
+                <td>{r.clockUnverifiedCount ?? '-'}</td>
               </tr>
             ))}
           </tbody>

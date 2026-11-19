@@ -38,6 +38,13 @@ describe('Results', () => {
     expect(screen.getByRole('link', { name: 'Unduh CSV' })).toHaveAttribute('href', '/api/guru/exams/e1/results.csv')
   })
 
+  it('clockCountDashWhenAbsent', async () => {
+    const { clockUnverifiedCount: _omit, ...legacy } = row() as Record<string, unknown>
+    mockFetch({ 'GET /api/guru/exams/e1/results': { status: 200, body: [legacy] } })
+    renderResults()
+    expect(await screen.findByText('-')).toBeInTheDocument()
+  })
+
   it('showsServerError', async () => {
     mockFetch({ 'GET /api/guru/exams/e1/results': { status: 403, body: { error: 'Tidak boleh' } } })
     renderResults()
