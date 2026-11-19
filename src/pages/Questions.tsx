@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
-import { api, ApiError } from '../api'
+import { api, ApiError, errorMessage } from '../api'
 import RowErrors from '../components/RowErrors'
 import type { Exam, ImportResult, Question, RowError } from '../types'
 
-const MAX_IMAGE = 300 * 1024
+const MAX_IMAGE = 307200
 const field = 'mt-1 w-full rounded border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-600'
 const btn = 'rounded border px-3 py-1 disabled:opacity-50'
 const letter = (i: number) => String.fromCharCode(65 + i)
 const poin = (n: number) => `${String(n).replace('.', ',')} poin`
-const errText = (e: unknown) => (e instanceof ApiError ? e.message : 'Tidak dapat terhubung ke server')
 
 interface Opt { text: string; correct: boolean }
 const blank = (): Opt[] => [{ text: '', correct: false }, { text: '', correct: false }]
@@ -32,7 +31,8 @@ export default function Questions() {
   const [image, setImage] = useState<File>()
   const [removeImage, setRemoveImage] = useState(false)
   const [csv, setCsv] = useState<File>()
-  const [formKey, setFormKey] = useState(0) // remounts file inputs to clear them
+  const [formKey, setFormKey] = useState(0) // remounts the image input to clear it
+  const [csvKey, setCsvKey] = useState(0) // remounts the CSV input; cleared together with `csv`
 
   const load = useCallback(async () => {
     try {
@@ -44,7 +44,7 @@ export default function Questions() {
       setQuestions(q)
       setLoadError('')
     } catch (err) {
-      setLoadError(errText(err))
+      setLoadError(errorMessage(err))
     }
   }, [id])
   useEffect(() => {
@@ -88,6 +88,12 @@ export default function Questions() {
 
   function pickImage(f: File | undefined) {
     setError('')
+    if (f && !['image/jpeg', 'image/png'].includes(f.type)) {
+      setError('Gambar harus JPEG atau PNG')
+      setImage(undefined)
+      setFormKey((k) => k + 1)
+      return
+    }
     if (f && f.size > MAX_IMAGE) {
       setError('Gambar maksimal 300 KB')
       setImage(undefined)
@@ -105,11 +111,11 @@ export default function Questions() {
     try {
       await fn()
     } catch (err) {
-      setError(errText(err))
-      if (err instanceof ApiError) {
-        const errs = (err.body as { errors?: RowError[] } | undefined)?.errors
-        if (Array.isArray(errs)) setRowErrors(errs)
-      }
+      const errs = err instanceof ApiError ? (err.body as { errors?: RowError[] } | undefined)?.errors : undefined
+      if (Array.isArray(errs)) {
+        setRowErrors(errs)
+        setError('Impor gagal, periksa baris berikut.')
+      } else setError(errorMessage(err))
     } finally {
       setPending(false)
     }
@@ -154,7 +160,7 @@ export default function Questions() {
       const r = await api.send<ImportResult>('POST', `/api/guru/exams/${id}/questions/import`, fd)
       setInfo(`${r.imported} soal berhasil diimpor`)
       setCsv(undefined)
-      setFormKey((k) => k + 1)
+      setCsvKey((k) => k + 1)
       await load()
     })
   }
@@ -217,7 +223,7 @@ export default function Questions() {
         </label>
         <label className="block text-sm font-medium">
           Bobot (poin)
-          <input className={field} type="number" step="0.5" min="0.5" max="100" value={points} onChange={(e) => setPoints(e.target.value)} required />
+          <input className={field} type="number" step="0.01" min="0.01" max="100" value={points} onChange={(e) => setPoints(e.target.value)} required />
         </label>
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">Pilihan jawaban (centang kunci)</legend>
@@ -263,7 +269,7 @@ export default function Questions() {
         <p className="text-sm text-slate-600">Kolom: soal;tipe;opsi_a;opsi_b;opsi_c;opsi_d;opsi_e;kunci;poin (poin opsional)</p>
         <label className="block text-sm font-medium">
           Berkas CSV
-        <input key={formKey} className={field} type="file" accept=".csv,text/csv" onChange={(e) => setCsv(e.target.files?.[0])} />
+        <input key={csvKey} className={field} type="file" accept=".csv,text/csv" onChange={(e) => setCsv(e.target.files?.[0])} />
         </label>
         <button type="submit" disabled={pending} className="rounded bg-blue-700 px-3 py-2 font-medium text-white disabled:opacity-50">
           Impor

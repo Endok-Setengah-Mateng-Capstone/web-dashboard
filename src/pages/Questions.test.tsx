@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
@@ -46,6 +46,26 @@ describe('Questions', () => {
     expect(f.mock.calls.every(([, i]) => i?.method !== 'POST')).toBe(true)
   })
 
+  it('wrongImageTypeRejectedBeforeUpload', async () => {
+    const f = mockFetch(base())
+    renderPage()
+    const input = await screen.findByLabelText(/^Gambar \(opsional/)
+    await userEvent.setup({ applyAccept: false }).upload(input, new File(['x'], 'a.exe', { type: 'application/octet-stream' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Gambar harus JPEG atau PNG')
+    expect(f.mock.calls.every(([, i]) => i?.method !== 'POST')).toBe(true)
+  })
+
+  it('importWithoutFileAfterSuccessAsksForFileAndSendsNothing', async () => {
+    const f = mockFetch({ ...base(), 'POST /api/guru/exams/e1/questions/import': { status: 200, body: { imported: 1 } } })
+    renderPage()
+    await userEvent.upload(await screen.findByLabelText('Berkas CSV'), new File(['x'], 'a.csv', { type: 'text/csv' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Impor' }))
+    await screen.findByText('1 soal berhasil diimpor')
+    await userEvent.click(screen.getByRole('button', { name: 'Impor' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Pilih berkas CSV dulu')
+    expect(f.mock.calls.filter(([, i]) => i?.method === 'POST')).toHaveLength(1)
+  })
+
   it('submitSendsFormDataFieldsMatchingContract', async () => {
     const f = mockFetch({ ...base(), 'POST /api/guru/exams/e1/questions': { status: 201, body: q } })
     renderPage()
@@ -85,7 +105,8 @@ describe('Questions', () => {
     await userEvent.upload(await screen.findByLabelText('Berkas CSV'), new File(['x'], 'a.csv', { type: 'text/csv' }))
     await userEvent.click(screen.getByRole('button', { name: 'Impor' }))
     await screen.findByText('Kunci E tidak ada pada pilihan')
-    expect(screen.getByText('4')).toBeTruthy()
+    expect(within(screen.getByRole('table')).getByText('4')).toBeTruthy()
+    expect(screen.getByRole('alert').textContent).toBe('Impor gagal, periksa baris berikut.')
   })
 
   it('publishedExamShowsVersionWarning', async () => {

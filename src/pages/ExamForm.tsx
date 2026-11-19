@@ -1,11 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ApiError, api } from '../api'
+import { api, errorMessage } from '../api'
 import type { Exam, ExamInput } from '../types'
 
 const field = 'mt-1 w-full rounded border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-600'
 const empty: ExamInput = { title: '', subject: '', start: '', end: '', shuffleQuestions: false, shuffleOptions: false, className: '' }
-const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Tidak dapat terhubung ke server')
 
 export default function ExamForm() {
   const { id } = useParams()
@@ -24,7 +23,7 @@ export default function ExamForm() {
         setF({ ...x, className: x.className ?? '' })
         setLoading(false)
       },
-      (e) => setError(msg(e)),
+      (e) => setError(errorMessage(e)),
     )
   }, [id, url])
 
@@ -37,7 +36,7 @@ export default function ExamForm() {
       await api.send(id ? 'PUT' : 'POST', url, { title, subject, start, end, shuffleQuestions, shuffleOptions, className })
       navigate('/')
     } catch (err) {
-      setError(msg(err))
+      setError(errorMessage(err))
       setPending(false)
     }
   }

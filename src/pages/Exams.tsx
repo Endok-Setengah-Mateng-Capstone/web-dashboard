@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ApiError, api } from '../api'
+import { api, errorMessage } from '../api'
 import type { Exam } from '../types'
 
-const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Tidak dapat terhubung ke server')
 
 export default function Exams() {
   const [exams, setExams] = useState<Exam[]>()
@@ -11,7 +10,7 @@ export default function Exams() {
   const [busy, setBusy] = useState('')
 
   useEffect(() => {
-    api.get<Exam[]>('/api/guru/exams').then(setExams, (e) => setError(msg(e)))
+    api.get<Exam[]>('/api/guru/exams').then(setExams, (e) => setError(errorMessage(e)))
   }, [])
 
   async function remove(x: Exam) {
@@ -22,7 +21,7 @@ export default function Exams() {
       await api.send('DELETE', `/api/guru/exams/${encodeURIComponent(x.id)}`)
       setExams((l) => l?.filter((e) => e.id !== x.id))
     } catch (e) {
-      setError(msg(e))
+      setError(errorMessage(e))
     }
     setBusy('')
   }

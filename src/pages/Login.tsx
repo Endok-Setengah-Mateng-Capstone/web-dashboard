@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, ApiError } from '../api'
+import { api, errorMessage } from '../api'
 
 const field =
   'mt-1 w-full rounded border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-600'
@@ -20,7 +20,7 @@ export default function Login() {
       await api.send('POST', '/api/guru/login', { username, password })
       navigate('/', { replace: true })
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Tidak dapat terhubung ke server')
+      setError(errorMessage(err))
       setPending(false)
     }
   }

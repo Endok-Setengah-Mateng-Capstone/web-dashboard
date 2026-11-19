@@ -41,3 +41,5 @@ export const api = {
   get: <T>(path: string) => request<T>('GET', path),
   send: <T>(method: string, path: string, body?: unknown) => request<T>(method, path, body),
 }
+
+export const errorMessage = (e: unknown) => (e instanceof ApiError ? e.message : 'Tidak dapat terhubung ke server')
