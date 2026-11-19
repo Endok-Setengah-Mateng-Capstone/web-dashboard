@@ -9,6 +9,7 @@ import Login from './pages/Login'
 import Accounts from './pages/Accounts'
 import Students from './pages/Students'
 import Questions from './pages/Questions'
+import Results from './pages/Results'
 import Review from './pages/Review'
 import ReviewStudent from './pages/ReviewStudent'
 import Live from './pages/Live'
@@ -16,7 +17,6 @@ import Readiness from './pages/Readiness'
 import type { Me } from './types'
 
 // ponytail: later tasks (GW2-GW9) replace these stubs route by route.
-const Placeholder = ({ title }: { title: string }) => <h1 className="text-xl font-semibold">{title}</h1>
 
 function RequireAuth() {
   const navigate = useNavigate()
@@ -55,7 +55,7 @@ export default function App() {
         <Route path="exams/:id/review/:nisn" element={<ReviewStudent />} />
         <Route path="exams/:id/live" element={<Live />} />
         <Route path="exams/:id/readiness" element={<Readiness />} />
-        <Route path="exams/:id/results" element={<Placeholder title="Hasil" />} />
+        <Route path="exams/:id/results" element={<Results />} />
         <Route path="admin/accounts" element={<Accounts />} />
         <Route path="admin/students" element={<Students />} />
       </Route>
