@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { ApiError, api, setOnUnauthorized } from './api'
 import Layout from './components/Layout'
+import ExamForm from './pages/ExamForm'
+import Exams from './pages/Exams'
 import Login from './pages/Login'
 import Accounts from './pages/Accounts'
 import Students from './pages/Students'
@@ -38,10 +40,10 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route element={<RequireAuth />}>
-        <Route index element={<Placeholder title="Daftar Ujian" />} />
-        <Route path="exams/new" element={<Placeholder title="Buat Ujian" />} />
+        <Route index element={<Exams />} />
+        <Route path="exams/new" element={<ExamForm />} />
         <Route path="exams/:id" element={<Placeholder title="Detail Ujian" />} />
-        <Route path="exams/:id/edit" element={<Placeholder title="Ubah Ujian" />} />
+        <Route path="exams/:id/edit" element={<ExamForm />} />
         <Route path="exams/:id/questions" element={<Placeholder title="Soal" />} />
         <Route path="exams/:id/review" element={<Placeholder title="Pelanggaran" />} />
         <Route path="exams/:id/review/:nisn" element={<Placeholder title="Pelanggaran Siswa" />} />

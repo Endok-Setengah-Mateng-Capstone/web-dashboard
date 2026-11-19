@@ -51,6 +51,7 @@ describe('Login', () => {
   it('logoutFailureStaysAndShowsError', async () => {
     mockFetch({
       'GET /api/guru/me': { status: 200, body: me },
+      'GET /api/guru/exams': { status: 200, body: [] },
       'POST /api/guru/logout': { status: 500, body: { error: 'Server error' } },
     })
     renderAt('/')
