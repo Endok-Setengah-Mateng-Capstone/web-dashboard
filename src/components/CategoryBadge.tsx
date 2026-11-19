@@ -11,6 +11,8 @@ const LABELS: Record<string, string> = {
   CLOCK_UNVERIFIED: 'Jam belum terverifikasi',
 }
 export const CATEGORIES = Object.keys(LABELS)
+const INFO = ['INCOMING_CALL', 'ROTATION', 'NETWORK_LOST', 'LOW_BATTERY', 'CLOCK_UNVERIFIED']
+export const isViolationCategory = (c: string) => !INFO.includes(c)
 export const categoryLabel = (c: string) => LABELS[c] ?? c
 
 // Colour is never the only cue: violations also carry the word "Pelanggaran"; the raw code is in the title.

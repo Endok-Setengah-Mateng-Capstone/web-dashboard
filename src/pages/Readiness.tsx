@@ -1,26 +1,19 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api, errorMessage } from '../api'
+import type { Readiness as ReadinessFeed, ReadinessRow } from '../types'
 import { usePolling } from '../usePolling'
 
-interface ReadyRow {
-  nisn: string
-  name: string
-  className: string
-  status: 'SIAP' | 'VERSI_LAMA' | 'BELUM'
-  version: number | null
-  alertDeviceShort: string | null
-}
-const STATUS = { SIAP: 'SIAP', VERSI_LAMA: 'VERSI LAMA', BELUM: 'BELUM' }
+const STATUS: Record<string, string> = { SIAP: 'SIAP', VERSI_LAMA: 'VERSI LAMA', BELUM: 'BELUM' }
 
 export default function Readiness() {
   const { id } = useParams()
   const base = `/api/guru/exams/${encodeURIComponent(id ?? '')}`
-  const { data, error, reload } = usePolling<{ ready: number; total: number; rows: ReadyRow[] }>(`${base}/readiness`, 10000)
+  const { data, error, reload } = usePolling<ReadinessFeed>(`${base}/readiness`, 10000)
   const [pending, setPending] = useState<string>()
   const [resetError, setResetError] = useState('')
 
-  async function reset(r: ReadyRow) {
+  async function reset(r: ReadinessRow) {
     if (!window.confirm(`Izinkan perangkat baru untuk ${r.name}? Perangkat lama akan terlepas.`)) return
     setPending(r.nisn)
     setResetError('')
@@ -41,7 +34,7 @@ export default function Readiness() {
       {resetError && <p role="alert" className="my-2 text-red-700">{resetError}</p>}
       {data && (
         <>
-          <p className="my-2">{`${data.ready}/${data.total} siap`}</p>
+          <p className="my-2" aria-live="polite">{`${data.ready}/${data.total} siap`}</p>
           <table className="w-full text-left">
             <thead><tr><th>Nama</th><th>Kelas</th><th>Status</th><th>Perangkat</th></tr></thead>
             <tbody>
@@ -49,7 +42,7 @@ export default function Readiness() {
                 <tr key={r.nisn}>
                   <td>{r.name}</td>
                   <td>{r.className}</td>
-                  <td><span className="rounded bg-slate-100 px-2 py-0.5 text-sm">{STATUS[r.status]}</span></td>
+                  <td><span className="rounded bg-slate-100 px-2 py-0.5 text-sm">{STATUS[r.status] ?? r.status}</span></td>
                   <td>
                     {r.alertDeviceShort && (
                       <>

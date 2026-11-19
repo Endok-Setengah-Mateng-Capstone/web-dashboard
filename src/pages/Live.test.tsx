@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Live from './Live'
 import { mockFetch } from '../test/mockFetch'
@@ -35,6 +35,7 @@ describe('Live', () => {
     expect(screen.getByText('Terputus')).toBeInTheDocument()
     expect(screen.getByText('Tidak pernah terhubung')).toBeInTheDocument()
     expect(screen.getByTitle('APP_EXIT')).toHaveTextContent('Pelanggaran: Keluar aplikasi')
+    expect(screen.getAllByText(/Terputus|Terhubung|Tidak pernah terhubung/)).toHaveLength(2)
     expect(screen.getAllByRole('row').map((r) => r.textContent).join()).toMatch(/Ani.*Budi.*Cici/)
   })
 
@@ -67,5 +68,31 @@ describe('Live', () => {
     renderLive()
     await flush(20000)
     expect(f).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Live path change', () => {
+  afterEach(() => vi.useRealTimers())
+  it('pathChangeResetsData', async () => {
+    vi.useFakeTimers()
+    mockFetch({
+      'GET /api/guru/exams/e1/live': { status: 200, body },
+      'GET /api/guru/exams/e2/live': { status: 200, body: { generatedAtWib: 'x', rows: [] } },
+    })
+    function Go() {
+      const nav = useNavigate()
+      return <button onClick={() => nav('/exams/e2/live')}>go</button>
+    }
+    render(
+      <MemoryRouter initialEntries={['/exams/e1/live']}>
+        <Go />
+        <Routes><Route path="exams/:id/live" element={<Live />} /></Routes>
+      </MemoryRouter>,
+    )
+    await flush(0)
+    expect(screen.getByText('Ani')).toBeInTheDocument()
+    globalThis.fetch = vi.fn(() => new Promise<Response>(() => {})) as unknown as typeof fetch
+    await act(async () => screen.getByText('go').click())
+    expect(screen.queryByText('Ani')).toBeNull()
   })
 })

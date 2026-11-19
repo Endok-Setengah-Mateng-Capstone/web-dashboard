@@ -20,7 +20,10 @@ const renderPage = () =>
     </MemoryRouter>,
   )
 
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+})
 
 describe('Readiness', () => {
   it('readinessSummaryAndAlertShown', async () => {
@@ -74,6 +77,5 @@ describe('Readiness', () => {
     expect(f).toHaveBeenCalledTimes(1)
     expect(screen.getByText('1/3 siap')).toBeInTheDocument()
     expect(screen.getByText('Gagal memuat, mencoba lagi')).toBeInTheDocument()
-    vi.useRealTimers()
   })
 })

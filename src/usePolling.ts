@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api'
 
 // Fetches immediately, then every intervalMs. Skips a tick while a request is in flight, keeps the last data on error.
@@ -7,6 +7,13 @@ export function usePolling<T>(path: string, intervalMs: number) {
   const [data, setData] = useState<T>()
   const [error, setError] = useState(false)
   const [round, setRound] = useState(0)
+  // Drop data from a previous path (not on reload) so a new exam never shows stale rows.
+  const shown = useRef(path)
+  if (shown.current !== path) {
+    shown.current = path
+    setData(undefined)
+    setError(false)
+  }
   useEffect(() => {
     let alive = true
     let busy = false
