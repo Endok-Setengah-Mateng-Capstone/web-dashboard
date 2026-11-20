@@ -10,6 +10,7 @@ export default function ExamDetail() {
   const [exam, setExam] = useState<Exam>()
   const [note, setNote] = useState<{ ok: boolean; text: string }>()
   const [pending, setPending] = useState(false)
+  const [customToken, setCustomToken] = useState('')
 
   useEffect(() => {
     api.get<Exam>(`/api/guru/exams/${id}`).then(setExam, (e) => setNote({ ok: false, text: errorMessage(e) }))
@@ -19,8 +20,10 @@ export default function ExamDetail() {
     setPending(true)
     setNote(undefined)
     try {
-      const e = await api.send<Exam>('POST', `/api/guru/exams/${id}/${action}`, {})
+      const t = customToken.trim()
+      const e = await api.send<Exam>('POST', `/api/guru/exams/${id}/${action}`, t && action !== 'unpublish' ? { token: t } : {})
       setExam(e)
+      if (action !== 'unpublish') setCustomToken('')
       setNote({ ok: true, text: done(e) })
     } catch (e) {
       setNote({ ok: false, text: errorMessage(e) })
@@ -56,6 +59,20 @@ export default function ExamDetail() {
               <button className={`${btn} mt-2`} onClick={() => copy(exam.token!)}>Salin token</button>
             </div>
           )}
+          <div>
+            <label htmlFor="custom-token" className="block">Token ujian (opsional)</label>
+            <input
+              id="custom-token"
+              className="rounded border px-2 py-1 font-mono"
+              autoComplete="off"
+              spellCheck={false}
+              value={customToken}
+              onChange={(e) => setCustomToken(e.target.value)}
+            />
+            {customToken.trim().length > 0 && customToken.trim().length < 10 && (
+              <p role="status" className="text-amber-700">Token pendek lebih mudah ditebak</p>
+            )}
+          </div>
           <div className="flex gap-2">
             {!published && (
               <button className={btn} disabled={pending} onClick={() => act('publish', (e) => `Ujian diterbitkan, versi ${e.version}`)}>Terbitkan</button>

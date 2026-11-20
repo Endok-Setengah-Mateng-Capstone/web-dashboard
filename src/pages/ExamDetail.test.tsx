@@ -93,6 +93,48 @@ describe('ExamDetail', () => {
     expect(post.body).toBe('{}')
   })
 
+  const published = { 'POST /api/guru/exams/e1/publish': { status: 200, body: exam({ status: 'PUBLISHED', version: 1, token: 'Ujian2026' }) } }
+  const postBody = (f: ReturnType<typeof mockFetch>) => f.mock.calls.find(([, i]) => i?.method === 'POST')![1]!.body
+
+  it('customTokenSentOnPublish', async () => {
+    const f = mockFetch({ ...get, ...published })
+    renderPage()
+    const input = await screen.findByLabelText('Token ujian (opsional)')
+    expect(input.getAttribute('autocomplete')).toBe('off')
+    await userEvent.type(input, '  Ujian2026 ')
+    await userEvent.click(screen.getByRole('button', { name: 'Terbitkan' }))
+    expect(await screen.findByText('Ujian2026')).toBeTruthy()
+    expect(postBody(f)).toBe('{"token":"Ujian2026"}')
+    expect((screen.getByLabelText('Token ujian (opsional)') as HTMLInputElement).value).toBe('')
+  })
+
+  it('emptyTokenSendsEmptyBody', async () => {
+    const f = mockFetch({ ...get, ...published })
+    renderPage()
+    await userEvent.type(await screen.findByLabelText('Token ujian (opsional)'), '   ')
+    await userEvent.click(screen.getByRole('button', { name: 'Terbitkan' }))
+    await screen.findByText('Ujian2026')
+    expect(postBody(f)).toBe('{}')
+  })
+
+  it('shortTokenShowsWarningButAllowsSubmit', async () => {
+    const f = mockFetch({ ...get, ...published })
+    renderPage()
+    await userEvent.type(await screen.findByLabelText('Token ujian (opsional)'), 'abc123')
+    expect(screen.getByRole('status').textContent).toBe('Token pendek lebih mudah ditebak')
+    await userEvent.click(screen.getByRole('button', { name: 'Terbitkan' }))
+    await screen.findByText('Ujian2026')
+    expect(postBody(f)).toBe('{"token":"abc123"}')
+  })
+
+  it('serverTokenErrorShown', async () => {
+    mockFetch({ ...get, 'POST /api/guru/exams/e1/publish': { status: 422, body: { error: 'Token harus 6 sampai 32 karakter tanpa spasi' } } })
+    renderPage()
+    await userEvent.type(await screen.findByLabelText('Token ujian (opsional)'), 'ab')
+    await userEvent.click(screen.getByRole('button', { name: 'Terbitkan' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Token harus 6 sampai 32 karakter tanpa spasi')
+  })
+
   it('networkErrorShowsIndonesianMessage', async () => {
     mockFetch({ 'GET /api/guru/exams/e1': { status: 200, body: exam({ status: 'PUBLISHED', token: 'T' }) } })
     renderPage()
