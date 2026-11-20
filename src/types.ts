@@ -72,7 +72,7 @@ export interface LiveRow {
   violationCount: number
   lastCategory: string | null
   lastSeenWib: string | null
-  contact?: Contact // absent until backend GB13
+  contact: Contact
 }
 export interface LiveFeed { generatedAtWib: string; rows: LiveRow[] }
 
@@ -88,8 +88,8 @@ export interface ResultRow {
   submittedAtWib: string | null
   status: 'SUDAH_KUMPUL' | 'BELUM_KUMPUL'
   violationCount: number
-  noContactDuringExam?: boolean // arrives with GB13
-  clockUnverifiedCount?: number
+  noContactDuringExam: boolean
+  clockUnverifiedCount: number
 }
 
 export interface ReadinessRow {
