@@ -11,6 +11,12 @@ export default function Students() {
   const [target, setTarget] = useState<Student>()
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
+  const empty = { nisn: '', name: '', className: '', password: '' }
+  const [form, setForm] = useState(empty)
+  const field = (k: keyof typeof form) => ({
+    value: form[k],
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [k]: e.target.value }),
+  })
 
   const load = useCallback(
     () => api.get<Student[]>('/api/guru/admin/students').then(setRows, (e: Error) => setError(e.message)),
@@ -49,6 +55,16 @@ export default function Students() {
       }
     })
 
+  const add = (e: FormEvent) => {
+    e.preventDefault()
+    return run(async () => {
+      await api.send<Student>('POST', '/api/guru/admin/students', form)
+      setNotice('Siswa ditambahkan')
+      setForm(empty)
+      await load()
+    })
+  }
+
   const toggle = (s: Student) =>
     run(async () => {
       const r = await api.send<{ active: boolean }>('POST', `/api/guru/admin/students/${encodeURIComponent(s.nisn)}/toggle`)
@@ -76,6 +92,13 @@ export default function Students() {
       <div className="space-y-4">
         {error && <p role="alert" className="alert alert-bad">{error}</p>}
         {notice && <p role="status" className="alert alert-ok">{notice}</p>}
+        <form onSubmit={add} className="card grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto] lg:items-end">
+          <label className="label">NISN<input className="field" required inputMode="numeric" pattern="[0-9]+" title="NISN harus berupa angka" autoComplete="off" {...field('nisn')} /></label>
+          <label className="label">Nama<input className="field" required autoComplete="off" {...field('name')} /></label>
+          <label className="label">Kelas<input className="field" required autoComplete="off" {...field('className')} /></label>
+          <label className="label">Password<input className="field" type="password" required autoComplete="new-password" {...field('password')} /></label>
+          <button disabled={busy} className="btn btn-primary md:min-h-10">Tambah siswa</button>
+        </form>
         <div className="card p-4">
           <label className="label max-w-md">
             Impor CSV

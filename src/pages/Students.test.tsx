@@ -39,6 +39,45 @@ describe('Students', () => {
     expect((post[1]!.body as FormData).get('file')).toBeInstanceOf(File)
   })
 
+  async function fillAddForm() {
+    const u = userEvent.setup()
+    await u.type(screen.getByLabelText('NISN'), '222')
+    await u.type(screen.getByLabelText('Nama'), 'Budi')
+    await u.type(screen.getByLabelText('Kelas'), 'XII IPA 1')
+    await u.type(screen.getByLabelText('Password'), 'pw')
+    await u.click(screen.getByRole('button', { name: 'Tambah siswa' }))
+  }
+
+  it('addStudentPostsFormAndReloads', async () => {
+    const f = mockFetch({
+      'GET /api/guru/admin/students': { status: 200, body: [ani] },
+      'POST /api/guru/admin/students': {
+        status: 201,
+        body: { nisn: '222', name: 'Budi', className: 'XII IPA 1', active: true },
+      },
+    })
+    render(<Students />)
+    await screen.findByText('Ani Lestari')
+    await fillAddForm()
+    expect((await screen.findByRole('status')).textContent).toBe('Siswa ditambahkan')
+    const post = f.mock.calls.find(([, i]) => i?.method === 'POST')!
+    expect(JSON.parse(post[1]!.body as string)).toEqual({ nisn: '222', name: 'Budi', className: 'XII IPA 1', password: 'pw' })
+    await waitFor(() => expect(f.mock.calls.filter(([, i]) => (i?.method ?? 'GET') === 'GET')).toHaveLength(2))
+    expect((screen.getByLabelText('NISN') as HTMLInputElement).value).toBe('')
+  })
+
+  it('addStudentShowsDuplicateError', async () => {
+    mockFetch({
+      'GET /api/guru/admin/students': { status: 200, body: [ani] },
+      'POST /api/guru/admin/students': { status: 422, body: { error: 'NISN sudah terdaftar' } },
+    })
+    render(<Students />)
+    await screen.findByText('Ani Lestari')
+    await fillAddForm()
+    expect((await screen.findByRole('alert')).textContent).toBe('NISN sudah terdaftar')
+    expect((screen.getByLabelText('NISN') as HTMLInputElement).value).toBe('222')
+  })
+
   it('toggleUpdatesStatus', async () => {
     mockFetch({
       'GET /api/guru/admin/students': { status: 200, body: [ani] },
