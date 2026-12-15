@@ -1,0 +1,12 @@
+services:
+  guru-web:
+    build: .
+    container_name: guru-web
+    restart: unless-stopped
+    networks: [npm]
+
+# Joins Nginx Proxy Manager's network; no port is published.
+networks:
+  npm:
+    external: true
+    name: ${NPM_NETWORK:-nginx-proxy-manager_default}
