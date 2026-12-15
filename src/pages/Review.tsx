@@ -33,40 +33,46 @@ export default function Review() {
   }, [base, nisn, category, only])
 
   return (
-    <div className="space-y-3">
-      <h1 className="text-xl font-semibold">Pelanggaran</h1>
-      <p className="text-sm">Sistem hanya mencatat. Keputusan ada di guru.</p>
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="block">NISN
-          <input className="ml-2 rounded border px-2 py-1" value={nisn} onChange={(e) => setNisn(e.target.value)} />
+    <div>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">Pelanggaran</h1>
+          <p className="page-sub">Sistem hanya mencatat. Keputusan ada di guru.</p>
+        </div>
+        <a className="btn" href={`${base}/review.csv`}>Unduh CSV</a>
+      </div>
+      <div className="card mb-5 flex flex-wrap items-end gap-4 p-4">
+        <label className="label">NISN
+          <input className="field num w-44" inputMode="numeric" value={nisn} onChange={(e) => setNisn(e.target.value)} />
         </label>
-        <label className="block">Kategori
-          <select className="ml-2 rounded border px-2 py-1" value={category} onChange={(e) => setCategory(e.target.value)}>
+        <label className="label">Kategori
+          <select className="field w-56" value={category} onChange={(e) => setCategory(e.target.value)}>
             <option value="">Semua</option>
             {CATEGORIES.map((c) => <option key={c} value={c}>{categoryLabel(c)}</option>)}
           </select>
         </label>
-        <label><input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} /> Hanya pelanggaran</label>
-        <a className="underline" href={`${base}/review.csv`}>Unduh CSV</a>
+        <label className="flex min-h-11 items-center gap-2.5 text-sm md:min-h-10"><input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} /> Hanya pelanggaran</label>
       </div>
-      {error && <p role="alert">{error}</p>}
-      {rows && rows.length === 0 && <p>Belum ada catatan.</p>}
+      {error && <p role="alert" className="alert alert-bad">{error}</p>}
+      {rows && rows.length === 0 && <p className="empty">Belum ada catatan.</p>}
       {rows && rows.length > 0 && (
-        <table className="w-full text-left">
-          <thead><tr><th>Waktu</th><th>Siswa</th><th>Kelas</th><th>Kategori</th><th>Soal</th><th>Durasi</th></tr></thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id} className="border-t">
-                <td>{r.startedAtWib}</td>
-                <td><Link className="underline" to={`/exams/${encodeURIComponent(id)}/review/${encodeURIComponent(r.nisn)}`}>{r.name}</Link></td>
-                <td>{r.className}</td>
-                <td><CategoryBadge category={r.category} isViolation={r.isViolation} /></td>
-                <td>{r.questionNo}</td>
-                <td>{formatDuration(r.durationMs)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>Waktu</th><th>Siswa</th><th>Kelas</th><th>Kategori</th><th className="text-right">Soal</th><th className="text-right">Durasi</th></tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td className="num whitespace-nowrap text-muted">{r.startedAtWib}</td>
+                  <td><Link className="link" to={`/exams/${encodeURIComponent(id)}/review/${encodeURIComponent(r.nisn)}`}>{r.name}</Link></td>
+                  <td>{r.className}</td>
+                  <td><CategoryBadge category={r.category} isViolation={r.isViolation} /></td>
+                  <td className="num text-right">{r.questionNo}</td>
+                  <td className="num text-right">{formatDuration(r.durationMs)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   )

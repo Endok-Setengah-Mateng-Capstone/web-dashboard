@@ -5,8 +5,6 @@ import RowErrors from '../components/RowErrors'
 import type { Exam, ImportResult, Question, RowError } from '../types'
 
 const MAX_IMAGE = 307200
-const field = 'mt-1 w-full rounded border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-600'
-const btn = 'rounded border px-3 py-1 disabled:opacity-50'
 const letter = (i: number) => String.fromCharCode(65 + i)
 const poin = (n: number) => `${String(n).replace('.', ',')} poin`
 
@@ -167,114 +165,134 @@ export default function Questions() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-xl font-semibold">Soal{exam ? `: ${exam.title}` : ''}</h1>
+      <div className="page-head mb-0">
+        <div>
+          <h1 className="page-title">Soal{exam ? `: ${exam.title}` : ''}</h1>
+          <p className="page-sub">{questions.length} soal</p>
+        </div>
+      </div>
       {exam?.status === 'PUBLISHED' && (
-        <p className="rounded border border-amber-300 bg-amber-50 px-3 py-2 text-sm">
+        <p className="alert alert-warn">
           Mengubah soal akan menerbitkan versi baru; siswa akan mengunduh ulang
         </p>
       )}
-      {loadError && <p role="alert" className="text-red-800">{loadError}</p>}
+      {loadError && <p role="alert" className="alert alert-bad">{loadError}</p>}
       {error && (
-        <div role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <div role="alert" className="alert alert-bad">
           {error}
         </div>
       )}
-      {info && <p role="status" className="text-green-800">{info}</p>}
+      {info && <p role="status" className="alert alert-ok">{info}</p>}
       {rowErrors.length > 0 && <RowErrors errors={rowErrors} />}
 
-      <ul className="space-y-3">
-        {questions.map((q) => (
-          <li key={q.id} className="rounded border bg-white p-3">
-            <div className="text-sm text-slate-600">
-              No. {q.no} · {q.qtype === 'SINGLE' ? 'PG' : 'PG Kompleks'} · {poin(q.points)}
-            </div>
-            <p className="mt-1 whitespace-pre-wrap">{q.text}</p>
-            {q.hasImage && (
-              <img src={`/api/guru/questions/${encodeURIComponent(q.id)}/image`} alt={`Gambar soal ${q.no}`} className="mt-2 max-h-40" />
-            )}
-            <ul className="mt-2 text-sm">
-              {q.options.map((o, i) => (
-                <li key={o.id} className={o.isCorrect ? 'font-semibold text-green-800' : ''}>
-                  {letter(i)}. {o.text}
-                  {o.isCorrect && ' (kunci)'}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-2 flex gap-2">
-              <button className={btn} disabled={pending} onClick={() => edit(q)}>Ubah soal {q.no}</button>
-              <button className={btn} disabled={pending} onClick={() => remove(q)}>Hapus soal {q.no}</button>
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      <form onSubmit={submit} className="space-y-3 rounded border bg-white p-4">
-        <h2 className="font-semibold">{editing ? `Ubah soal ${editing.no}` : 'Tambah soal'}</h2>
-        <label className="block text-sm font-medium">
-          Teks soal
-          <textarea className={field} value={text} onChange={(e) => setText(e.target.value)} required rows={3} />
-        </label>
-        <label className="block text-sm font-medium">
-          Tipe soal
-          <select className={field} value={qtype} onChange={(e) => changeType(e.target.value as 'SINGLE' | 'MULTI')}>
-            <option value="SINGLE">PG (satu jawaban)</option>
-            <option value="MULTI">PG Kompleks (banyak jawaban)</option>
-          </select>
-        </label>
-        <label className="block text-sm font-medium">
-          Bobot (poin)
-          <input className={field} type="number" step="0.01" min="0.01" max="100" value={points} onChange={(e) => setPoints(e.target.value)} required />
-        </label>
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">Pilihan jawaban (centang kunci)</legend>
-          {opts.map((o, i) => (
-            <div key={i} className="flex items-center gap-2">
-              <input
-                type={qtype === 'SINGLE' ? 'radio' : 'checkbox'}
-                name="correct"
-                aria-label={`Kunci opsi ${letter(i)}`}
-                checked={o.correct}
-                onChange={(e) => markCorrect(i, e.target.checked)}
-              />
-              <input className={field} aria-label={`Opsi ${letter(i)}`} value={o.text} onChange={(e) => setOpt(i, { text: e.target.value })} required placeholder={`Opsi ${letter(i)}`} />
-              <button type="button" className={btn} disabled={opts.length <= 2} onClick={() => setOpts(opts.filter((_, j) => j !== i))}>
-                Hapus opsi {letter(i)}
-              </button>
-            </div>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <ul className="space-y-3">
+          {questions.length === 0 && !loadError && <li className="empty">Belum ada soal. Tambah soal lewat formulir atau impor CSV.</li>}
+          {questions.map((q) => (
+            <li key={q.id} className={`card p-5 transition-colors duration-150 ${editing?.id === q.id ? 'border-brand ring-2 ring-brand/15' : ''}`}>
+              <div className="flex gap-4">
+                <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-ctl bg-brand-soft font-mono text-sm font-medium text-brand">{q.no}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-medium tracking-wide text-muted uppercase">
+                    No. {q.no} · {q.qtype === 'SINGLE' ? 'PG' : 'PG Kompleks'} · {poin(q.points)}
+                  </div>
+                  <p className="mt-1.5 whitespace-pre-wrap">{q.text}</p>
+                  {q.hasImage && (
+                    <img src={`/api/guru/questions/${encodeURIComponent(q.id)}/image`} alt={`Gambar soal ${q.no}`} className="mt-3 max-h-48 rounded-ctl border border-line" />
+                  )}
+                  <ul className="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">
+                    {q.options.map((o, i) => (
+                      <li key={o.id} className={`flex gap-2 rounded-ctl px-2.5 py-1.5 ${o.isCorrect ? 'bg-ok-bg font-medium text-ok' : 'bg-paper'}`}>
+                        <span className="font-mono">{letter(i)}.</span>
+                        <span>
+                          {o.text}
+                          {o.isCorrect && ' (kunci)'}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button className="btn btn-sm" disabled={pending} onClick={() => edit(q)}>Ubah soal {q.no}</button>
+                    <button className="btn btn-sm btn-danger" disabled={pending} onClick={() => remove(q)}>Hapus soal {q.no}</button>
+                  </div>
+                </div>
+              </div>
+            </li>
           ))}
-          <button type="button" className={btn} disabled={opts.length >= 6} onClick={() => setOpts([...opts, { text: '', correct: false }])}>
-            Tambah opsi
-          </button>
-        </fieldset>
-        <label className="block text-sm font-medium">
-          Gambar (opsional, JPEG/PNG, maks. 300 KB)
-          <input key={formKey} className={field} type="file" accept="image/jpeg,image/png" onChange={(e) => pickImage(e.target.files?.[0])} />
-        </label>
-        {editing?.hasImage && (
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={removeImage} onChange={(e) => setRemoveImage(e.target.checked)} />
-            Hapus gambar
-          </label>
-        )}
-        <div className="flex gap-2">
-          <button type="submit" disabled={pending} className="rounded bg-blue-700 px-3 py-2 font-medium text-white disabled:opacity-50">
-            {editing ? 'Simpan perubahan' : 'Simpan soal'}
-          </button>
-          {editing && <button type="button" className={btn} disabled={pending} onClick={reset}>Batal ubah</button>}
-        </div>
-      </form>
+        </ul>
 
-      <form onSubmit={importCsv} className="space-y-3 rounded border bg-white p-4">
-        <h2 className="font-semibold">Impor soal dari CSV</h2>
-        <p className="text-sm text-slate-600">Kolom: soal;tipe;opsi_a;opsi_b;opsi_c;opsi_d;opsi_e;kunci;poin (poin opsional)</p>
-        <label className="block text-sm font-medium">
-          Berkas CSV
-        <input key={csvKey} className={field} type="file" accept=".csv,text/csv" onChange={(e) => setCsv(e.target.files?.[0])} />
-        </label>
-        <button type="submit" disabled={pending} className="rounded bg-blue-700 px-3 py-2 font-medium text-white disabled:opacity-50">
-          Impor
-        </button>
-      </form>
+        <div className="space-y-6 xl:sticky xl:top-6">
+          <form onSubmit={submit} className="card-pad space-y-4">
+            <h2 className="text-base font-semibold">{editing ? `Ubah soal ${editing.no}` : 'Tambah soal'}</h2>
+            <label className="label">
+              Teks soal
+              <textarea className="field" value={text} onChange={(e) => setText(e.target.value)} required rows={3} />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="label">
+                Tipe soal
+                <select className="field" value={qtype} onChange={(e) => changeType(e.target.value as 'SINGLE' | 'MULTI')}>
+                  <option value="SINGLE">PG (satu jawaban)</option>
+                  <option value="MULTI">PG Kompleks (banyak jawaban)</option>
+                </select>
+              </label>
+              <label className="label">
+                Bobot (poin)
+                <input className="field num" type="number" step="0.01" min="0.01" max="100" value={points} onChange={(e) => setPoints(e.target.value)} required />
+              </label>
+            </div>
+            <fieldset className="space-y-2">
+              <legend className="label mb-2">Pilihan jawaban (centang kunci)</legend>
+              {opts.map((o, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <input
+                    type={qtype === 'SINGLE' ? 'radio' : 'checkbox'}
+                    name="correct"
+                    aria-label={`Kunci opsi ${letter(i)}`}
+                    checked={o.correct}
+                    onChange={(e) => markCorrect(i, e.target.checked)}
+                  />
+                  <input className="field mt-0" aria-label={`Opsi ${letter(i)}`} value={o.text} onChange={(e) => setOpt(i, { text: e.target.value })} required placeholder={`Opsi ${letter(i)}`} />
+                  <button type="button" className="btn btn-sm btn-danger shrink-0 px-2" disabled={opts.length <= 2} onClick={() => setOpts(opts.filter((_, j) => j !== i))} aria-label={`Hapus opsi ${letter(i)}`}>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                  </button>
+                </div>
+              ))}
+              <button type="button" className="btn btn-sm" disabled={opts.length >= 6} onClick={() => setOpts([...opts, { text: '', correct: false }])}>
+                Tambah opsi
+              </button>
+            </fieldset>
+            <label className="label">
+              Gambar (opsional, JPEG/PNG, maks. 300 KB)
+              <input key={formKey} className="field" type="file" accept="image/jpeg,image/png" onChange={(e) => pickImage(e.target.files?.[0])} />
+            </label>
+            {editing?.hasImage && (
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={removeImage} onChange={(e) => setRemoveImage(e.target.checked)} />
+                Hapus gambar
+              </label>
+            )}
+            <div className="flex flex-wrap gap-2 border-t border-line pt-4">
+              <button type="submit" disabled={pending} className="btn btn-primary">
+                {editing ? 'Simpan perubahan' : 'Simpan soal'}
+              </button>
+              {editing && <button type="button" className="btn" disabled={pending} onClick={reset}>Batal ubah</button>}
+            </div>
+          </form>
+
+          <form onSubmit={importCsv} className="card-pad space-y-4">
+            <h2 className="text-base font-semibold">Impor soal dari CSV</h2>
+            <p className="hint mt-0 font-mono break-all">Kolom: soal;tipe;opsi_a;opsi_b;opsi_c;opsi_d;opsi_e;kunci;poin (poin opsional)</p>
+            <label className="label">
+              Berkas CSV
+              <input key={csvKey} className="field" type="file" accept=".csv,text/csv" onChange={(e) => setCsv(e.target.files?.[0])} />
+            </label>
+            <button type="submit" disabled={pending} className="btn btn-primary">
+              Impor
+            </button>
+          </form>
+        </div>
+      </div>
     </div>
   )
 }

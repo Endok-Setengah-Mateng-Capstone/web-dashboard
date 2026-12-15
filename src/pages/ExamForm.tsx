@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api, errorMessage } from '../api'
 import type { Exam, ExamInput } from '../types'
 
-const field = 'mt-1 w-full rounded border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-600'
 const empty: ExamInput = { title: '', subject: '', start: '', end: '', shuffleQuestions: false, shuffleOptions: false, className: '' }
 
 export default function ExamForm() {
@@ -42,36 +41,44 @@ export default function ExamForm() {
   }
 
   return (
-    <form onSubmit={submit} className="max-w-lg space-y-4">
-      <h1 className="text-xl font-semibold">{id ? 'Ubah Ujian' : 'Buat Ujian'}</h1>
-      {error && <p role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
+    <form onSubmit={submit} className="max-w-3xl">
+      <div className="page-head">
+        <h1 className="page-title">{id ? 'Ubah Ujian' : 'Buat Ujian'}</h1>
+      </div>
+      {error && <p role="alert" className="alert alert-bad mb-4">{error}</p>}
       {loading ? (
-        !error && <p>Memuat...</p>
+        !error && <p className="loading">Memuat...</p>
       ) : (
-        <>
-          <label className="block text-sm font-medium">Judul
-            <input className={field} value={f.title} onChange={(e) => set('title', e.target.value)} required />
-          </label>
-          <label className="block text-sm font-medium">Mapel
-            <input className={field} value={f.subject} onChange={(e) => set('subject', e.target.value)} required />
-          </label>
-          <label className="block text-sm font-medium">Mulai (WIB)
-            <input className={field} type="datetime-local" value={f.start} onChange={(e) => set('start', e.target.value)} required />
-          </label>
-          <label className="block text-sm font-medium">Selesai (WIB)
-            <input className={field} type="datetime-local" value={f.end} onChange={(e) => set('end', e.target.value)} required />
-          </label>
-          <label className="block text-sm font-medium">Kelas (kosongkan untuk semua kelas)
-            <input className={field} value={f.className} onChange={(e) => set('className', e.target.value)} />
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={f.shuffleQuestions} onChange={(e) => set('shuffleQuestions', e.target.checked)} /> Acak urutan soal
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={f.shuffleOptions} onChange={(e) => set('shuffleOptions', e.target.checked)} /> Acak urutan opsi
-          </label>
-          <button type="submit" disabled={pending} className="rounded bg-blue-700 px-4 py-2 font-medium text-white disabled:opacity-50">Simpan</button>
-        </>
+        <div className="card-pad space-y-5">
+          <div className="grid gap-5 md:grid-cols-2">
+            <label className="label md:col-span-2">Judul
+              <input className="field" value={f.title} onChange={(e) => set('title', e.target.value)} required />
+            </label>
+            <label className="label">Mapel
+              <input className="field" value={f.subject} onChange={(e) => set('subject', e.target.value)} required />
+            </label>
+            <label className="label">Kelas (kosongkan untuk semua kelas)
+              <input className="field" value={f.className} onChange={(e) => set('className', e.target.value)} />
+            </label>
+            <label className="label">Mulai (WIB)
+              <input className="field" type="datetime-local" value={f.start} onChange={(e) => set('start', e.target.value)} required />
+            </label>
+            <label className="label">Selesai (WIB)
+              <input className="field" type="datetime-local" value={f.end} onChange={(e) => set('end', e.target.value)} required />
+            </label>
+          </div>
+          <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-5">
+            <label className="flex min-h-11 items-center gap-2.5 text-sm md:min-h-0">
+              <input type="checkbox" checked={f.shuffleQuestions} onChange={(e) => set('shuffleQuestions', e.target.checked)} /> Acak urutan soal
+            </label>
+            <label className="flex min-h-11 items-center gap-2.5 text-sm md:min-h-0">
+              <input type="checkbox" checked={f.shuffleOptions} onChange={(e) => set('shuffleOptions', e.target.checked)} /> Acak urutan opsi
+            </label>
+          </div>
+          <div className="flex justify-end border-t border-line pt-5">
+            <button type="submit" disabled={pending} className="btn btn-primary px-6">Simpan</button>
+          </div>
+        </div>
       )}
     </form>
   )

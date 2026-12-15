@@ -31,12 +31,14 @@ function RequireAuth() {
   if (me) return <Layout me={me} />
   if (failed)
     return (
-      <div className="p-4">
-        <p role="alert">Gagal memuat data, coba lagi.</p>
-        <button className="mt-2 rounded border px-3 py-1" onClick={() => setAttempt((n) => n + 1)}>Muat ulang</button>
+      <div className="grid min-h-screen place-items-center p-4">
+        <div className="card-pad w-full max-w-sm text-center">
+          <p role="alert" className="text-sm text-bad">Gagal memuat data, coba lagi.</p>
+          <button className="btn mt-4" onClick={() => setAttempt((n) => n + 1)}>Muat ulang</button>
+        </div>
       </div>
     )
-  return <p className="p-4">Memuat...</p>
+  return <p className="loading grid min-h-screen place-items-center">Memuat...</p>
 }
 
 export default function App() {

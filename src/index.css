@@ -1,1 +1,104 @@
 @import "tailwindcss";
+
+/* Self-hosted fonts (SIL OFL 1.1, see public/fonts/OFL-Inter.txt and OFL.txt) so the panel works on an offline school LAN. */
+@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("/fonts/inter-latin-400.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url("/fonts/inter-latin-500.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("/fonts/inter-latin-600.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url("/fonts/inter-latin-700.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-display: swap; src: url("/fonts/ibm-plex-mono-latin-500.woff2") format("woff2"); }
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-paper: #f3f6fb;
+  --color-surface: #ffffff;
+  --color-chip: #f3f6fb;
+  --color-line: #e4eaf2;
+  --color-line-strong: #cdd6e3;
+  --color-ink: #14233e;
+  --color-muted: #556074;
+  --color-nav: #14233e;
+  --color-brand: #3157d5;
+  --color-brand-ink: #2848b8;
+  --color-brand-soft: #e8edfb;
+  --color-ok: #166534;
+  --color-ok-bg: #dcfce7;
+  --color-warn: #92400e;
+  --color-warn-bg: #fef3c7;
+  --color-bad: #b91c1c;
+  --color-bad-bg: #fde2e2;
+
+  --radius-ctl: 8px;
+  --radius-card: 12px;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-paper font-sans text-ink antialiased; }
+  h1, h2, h3 { @apply tracking-tight; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  input[type="checkbox"], input[type="radio"] { accent-color: var(--color-brand); width: 1rem; height: 1rem; }
+  button:not(:disabled), [role="button"], summary, label:has(> input[type="checkbox"]) { cursor: pointer; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+}
+
+@layer components {
+  .page-head { @apply mb-6 flex flex-wrap items-end justify-between gap-3; }
+  .page-title { @apply text-[2rem] leading-tight font-bold text-ink; }
+  .page-sub { @apply mt-1.5 text-sm text-muted; }
+  .eyebrow { @apply text-xs font-semibold tracking-wide text-muted uppercase; }
+
+  .card { @apply rounded-card border border-line bg-surface; }
+  .card-pad { @apply rounded-card border border-line bg-surface p-6; }
+
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-1.5 rounded-ctl border border-line bg-surface px-4 text-sm font-semibold text-brand
+      transition-[background-color,border-color,color,transform] duration-150 hover:border-line-strong hover:bg-brand-soft active:translate-y-px
+      disabled:pointer-events-none disabled:opacity-50 md:min-h-10;
+  }
+  .btn-primary { @apply border-brand bg-brand text-white hover:border-brand-ink hover:bg-brand-ink; }
+  .btn-danger { @apply text-bad hover:border-bad/40 hover:bg-bad-bg; }
+  .btn-sm { @apply min-h-11 px-3 text-[13px] md:min-h-8; }
+
+  .link { @apply font-medium text-brand underline decoration-brand/30 underline-offset-[3px] transition-colors duration-150 hover:decoration-brand; }
+
+  .label { @apply block text-sm font-semibold text-ink; }
+  .hint { @apply mt-1 text-xs text-muted; }
+  .field {
+    @apply mt-1.5 block w-full rounded-ctl border border-line bg-surface px-3 py-2.5 text-[15px] text-ink transition-colors duration-150
+      placeholder:text-muted/70 hover:border-line-strong focus:border-brand focus:outline-none focus-visible:outline-none focus:ring-3 focus:ring-brand/20;
+  }
+  .field[type="file"] { @apply p-1.5 text-sm text-muted; }
+  .field::file-selector-button {
+    @apply mr-3 cursor-pointer rounded-[6px] border-0 bg-brand-soft px-3 py-1.5 text-sm font-semibold text-brand transition-colors duration-150 hover:bg-line;
+  }
+
+  .table-wrap { @apply overflow-x-auto rounded-card border border-line bg-surface; }
+  .table { @apply w-full border-collapse text-left text-sm; }
+  .table th { @apply bg-paper px-5 py-3 text-xs font-semibold whitespace-nowrap text-muted; }
+  .table td { @apply border-t border-line px-5 py-4 align-middle; }
+  .table tbody tr:first-child td { @apply border-t-0; }
+  .table tbody tr { @apply transition-colors duration-150 hover:bg-paper/60; }
+  .num { @apply tabular-nums; }
+
+  .badge { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap; }
+  .badge::before { content: ""; @apply size-1.5 shrink-0 rounded-full bg-current; }
+  .badge-ok { @apply bg-ok-bg text-ok; }
+  .badge-warn { @apply bg-warn-bg text-warn; }
+  .badge-bad { @apply bg-bad-bg text-bad; }
+  .badge-neutral { @apply bg-chip text-muted; }
+
+  .alert { @apply rounded-ctl border px-4 py-3 text-sm; }
+  .alert-bad { @apply border-bad/25 bg-bad-bg text-bad; }
+  .alert-warn { @apply border-warn/25 bg-warn-bg text-warn; }
+  .alert-ok { @apply border-ok/25 bg-ok-bg text-ok; }
+
+  .stat { @apply rounded-card border border-line bg-paper px-5 py-4; }
+  .stat-value { @apply mt-1 text-3xl font-bold text-ink tabular-nums; }
+
+  .empty { @apply rounded-card border border-dashed border-line-strong bg-surface px-6 py-10 text-center text-sm text-muted; }
+  .loading { @apply text-sm text-muted; }
+}

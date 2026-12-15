@@ -21,9 +21,10 @@ export default function CategoryBadge({ category, isViolation }: { category: str
   return (
     <span
       title={category}
-      className={`inline-block rounded px-2 py-0.5 text-sm ${isViolation ? 'bg-red-100 text-red-800' : 'bg-slate-100 text-slate-600'}`}
+      className={`badge ${isViolation ? 'badge-bad' : 'badge-neutral'}`}
     >
-      {isViolation && <span className="font-semibold">Pelanggaran: </span>}
+      {/* the separate space keeps "Pelanggaran: X" as text; flex drops it visually and the gap spaces it */}
+      {isViolation && <><span className="font-semibold">Pelanggaran:</span>{' '}</>}
       {categoryLabel(category)}
     </span>
   )

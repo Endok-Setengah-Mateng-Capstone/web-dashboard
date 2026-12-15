@@ -80,9 +80,9 @@ describe('Review', () => {
 describe('CategoryBadge', () => {
   it('infoBadgeMutedViolationBadgeRed', () => {
     render(<><CategoryBadge category="ROTATION" isViolation={false} /><CategoryBadge category="APP_EXIT" isViolation /></>)
-    expect(screen.getByText('Rotasi layar').closest('span')).toHaveClass('bg-slate-100')
+    expect(screen.getByText('Rotasi layar').closest('span')).toHaveClass('badge-neutral')
     const v = screen.getByText('Keluar aplikasi').closest('span')!
-    expect(v).toHaveClass('bg-red-100')
+    expect(v).toHaveClass('badge-bad')
     expect(v).toHaveAttribute('title', 'APP_EXIT')
     expect(v).toHaveTextContent('Pelanggaran')
   })

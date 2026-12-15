@@ -3,8 +3,6 @@ import { api, ApiError } from '../api'
 import RowErrors from '../components/RowErrors'
 import type { ImportResult, RowError, Student } from '../types'
 
-const btn = 'rounded border px-2 py-1 hover:bg-slate-100'
-
 export default function Students() {
   const [rows, setRows] = useState<Student[]>([])
   const [error, setError] = useState('')
@@ -68,50 +66,64 @@ export default function Students() {
   }
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Siswa</h1>
-      {error && <p role="alert" className="text-red-700">{error}</p>}
-      {notice && <p role="status" className="text-green-700">{notice}</p>}
-      <label className="flex flex-col">
-        Impor CSV
-        <input
-          type="file"
-          disabled={busy}
-          accept=".csv"
-          onChange={(e) => {
-            const input = e.target
-            if (input.files?.[0]) upload(input.files[0], () => { input.value = '' })
-          }}
-        />
-      </label>
-      {rowErrors.length > 0 && <RowErrors errors={rowErrors} />}
-      {target && (
-        <form onSubmit={reset} className="flex items-end gap-2">
-          <label className="flex flex-col">
-            Password baru untuk {target.name} ({target.nisn})
-            <input className="rounded border px-2 py-1" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+    <div>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">Siswa</h1>
+          <p className="page-sub">{rows.length} siswa</p>
+        </div>
+      </div>
+      <div className="space-y-4">
+        {error && <p role="alert" className="alert alert-bad">{error}</p>}
+        {notice && <p role="status" className="alert alert-ok">{notice}</p>}
+        <div className="card p-4">
+          <label className="label max-w-md">
+            Impor CSV
+            <input
+              className="field"
+              type="file"
+              disabled={busy}
+              accept=".csv"
+              onChange={(e) => {
+                const input = e.target
+                if (input.files?.[0]) upload(input.files[0], () => { input.value = '' })
+              }}
+            />
           </label>
-          <button className={btn} disabled={busy}>Simpan</button>
-          <button type="button" className={btn} onClick={() => setTarget(undefined)}>Batal</button>
-        </form>
-      )}
-      <table className="w-full border text-left">
-        <thead className="bg-slate-100">
-          <tr><th className="p-2">NISN</th><th className="p-2">Nama</th><th className="p-2">Kelas</th><th className="p-2">Status</th><th className="p-2">Aksi</th></tr>
-        </thead>
-        <tbody>
-          {rows.map((s) => (
-            <tr key={s.nisn} className="border-t">
-              <td className="p-2">{s.nisn}</td><td className="p-2">{s.name}</td><td className="p-2">{s.className}</td>
-              <td className="p-2">{s.active ? 'Aktif' : 'Nonaktif'}</td>
-              <td className="flex gap-2 p-2">
-                <button className={btn} disabled={busy} onClick={() => setTarget(s)}>Reset password</button>
-                <button className={btn} disabled={busy} onClick={() => toggle(s)}>{s.active ? 'Nonaktifkan' : 'Aktifkan'}</button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+        </div>
+        {rowErrors.length > 0 && <RowErrors errors={rowErrors} />}
+        {target && (
+          <form onSubmit={reset} className="card flex flex-wrap items-end gap-3 border-brand/40 p-4">
+            <label className="label min-w-64 flex-1">
+              Password baru untuk {target.name} ({target.nisn})
+              <input className="field" type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            </label>
+            <button className="btn btn-primary md:min-h-10" disabled={busy}>Simpan</button>
+            <button type="button" className="btn md:min-h-10" onClick={() => setTarget(undefined)}>Batal</button>
+          </form>
+        )}
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr><th>NISN</th><th>Nama</th><th>Kelas</th><th>Status</th><th>Aksi</th></tr>
+            </thead>
+            <tbody>
+              {rows.map((s) => (
+                <tr key={s.nisn}>
+                  <td className="num">{s.nisn}</td><td className="font-medium">{s.name}</td><td>{s.className}</td>
+                  <td><span className={`badge ${s.active ? 'badge-ok' : 'badge-neutral'}`}>{s.active ? 'Aktif' : 'Nonaktif'}</span></td>
+                  <td>
+                    <div className="flex gap-2">
+                      <button className="btn btn-sm" disabled={busy} onClick={() => setTarget(s)}>Reset password</button>
+                      <button className={`btn btn-sm ${s.active ? 'btn-danger' : ''}`} disabled={busy} onClick={() => toggle(s)}>{s.active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   )
 }

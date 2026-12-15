@@ -14,31 +14,38 @@ export default function ReviewStudent() {
   }, [id, nisn])
 
   return (
-    <div className="space-y-3">
-      <Link className="underline" to={`/exams/${encodeURIComponent(id)}/review`}>Kembali</Link>
-      {error && <p role="alert">{error}</p>}
+    <div className="space-y-5">
+      <Link className="link inline-flex items-center gap-1 text-sm" to={`/exams/${encodeURIComponent(id)}/review`}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+        Kembali
+      </Link>
+      {error && <p role="alert" className="alert alert-bad">{error}</p>}
       {data && (
         <>
-          <h1 className="text-xl font-semibold">{data.name} ({data.nisn}) - {data.className}</h1>
-          <p className="text-sm">Sistem hanya mencatat. Keputusan ada di guru.</p>
-          <ul className="flex flex-wrap gap-3">
+          <div>
+            <h1 className="page-title">{data.name} ({data.nisn}) - {data.className}</h1>
+            <p className="page-sub">Sistem hanya mencatat. Keputusan ada di guru.</p>
+          </div>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {Object.entries(data.counts).map(([c, n]) => (
-              <li key={c} title={c}>{categoryLabel(c)}: <strong>{n}</strong></li>
+              <li key={c} title={c} className="stat text-sm text-muted">{categoryLabel(c)}: <strong className="stat-value block text-xl">{n}</strong></li>
             ))}
           </ul>
-          <table className="w-full text-left">
-            <thead><tr><th>Waktu</th><th>Kategori</th><th>Soal</th><th>Durasi</th></tr></thead>
-            <tbody>
-              {data.timeline.map((r) => (
-                <tr key={r.id} className="border-t">
-                  <td>{r.startedAtWib}</td>
-                  <td><CategoryBadge category={r.category} isViolation={r.isViolation} /></td>
-                  <td>{r.questionNo}</td>
-                  <td>{formatDuration(r.durationMs)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>Waktu</th><th>Kategori</th><th className="text-right">Soal</th><th className="text-right">Durasi</th></tr></thead>
+              <tbody>
+                {data.timeline.map((r) => (
+                  <tr key={r.id}>
+                    <td className="num whitespace-nowrap text-muted">{r.startedAtWib}</td>
+                    <td><CategoryBadge category={r.category} isViolation={r.isViolation} /></td>
+                    <td className="num text-right">{r.questionNo}</td>
+                    <td className="num text-right">{formatDuration(r.durationMs)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </div>

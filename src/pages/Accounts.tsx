@@ -2,8 +2,6 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { api } from '../api'
 import type { Account } from '../types'
 
-const input = 'rounded border px-2 py-1'
-
 export default function Accounts() {
   const [rows, setRows] = useState<Account[]>([])
   const [error, setError] = useState('')
@@ -34,25 +32,36 @@ export default function Accounts() {
   }
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Akun Guru</h1>
-      {error && <p role="alert" className="text-red-700">{error}</p>}
-      <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col">Username<input className={input} required {...field('username')} /></label>
-        <label className="flex flex-col">Nama<input className={input} required {...field('name')} /></label>
-        <label className="flex flex-col">Password<input className={input} type="password" required {...field('password')} /></label>
-        <button disabled={busy} className="rounded bg-slate-800 px-3 py-1 text-white disabled:opacity-50">Tambah guru</button>
+    <div>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">Akun Guru</h1>
+          <p className="page-sub">{rows.length} akun</p>
+        </div>
+      </div>
+      {error && <p role="alert" className="alert alert-bad mb-4">{error}</p>}
+      <form onSubmit={submit} className="card mb-6 grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
+        <label className="label">Username<input className="field" required autoComplete="off" {...field('username')} /></label>
+        <label className="label">Nama<input className="field" required {...field('name')} /></label>
+        <label className="label">Password<input className="field" type="password" required autoComplete="new-password" {...field('password')} /></label>
+        <button disabled={busy} className="btn btn-primary md:min-h-10">Tambah guru</button>
       </form>
-      <table className="w-full border text-left">
-        <thead className="bg-slate-100">
-          <tr><th className="p-2">Username</th><th className="p-2">Nama</th><th className="p-2">Peran</th></tr>
-        </thead>
-        <tbody>
-          {rows.map((a) => (
-            <tr key={a.id} className="border-t"><td className="p-2">{a.username}</td><td className="p-2">{a.name}</td><td className="p-2">{a.role}</td></tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr><th>Username</th><th>Nama</th><th>Peran</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((a) => (
+              <tr key={a.id}>
+                <td className="num">{a.username}</td>
+                <td className="font-medium">{a.name}</td>
+                <td><span className={`badge ${a.role === 'ADMIN' ? 'badge-ok' : 'badge-neutral'}`}>{a.role}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }

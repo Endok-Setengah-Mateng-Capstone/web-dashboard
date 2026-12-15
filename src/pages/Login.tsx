@@ -2,9 +2,6 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, errorMessage } from '../api'
 
-const field =
-  'mt-1 w-full rounded border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-600'
-
 export default function Login() {
   const navigate = useNavigate()
   const [username, setUsername] = useState('')
@@ -26,32 +23,38 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <div className="w-full max-w-sm rounded-lg border bg-white p-6 shadow-sm">
-        <h1 className="text-center text-lg font-semibold text-slate-900">MAN 3 Merangin — Panel Guru</h1>
-        <h2 className="mt-4 text-xl font-semibold">Masuk</h2>
-        <form onSubmit={submit} className="mt-4 space-y-4">
-          {error && (
-            <div role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
-              {error}
-            </div>
-          )}
-          <label className="block text-sm font-medium">
-            Username
-            <input className={field} value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required autoFocus />
-          </label>
-          <label className="block text-sm font-medium">
-            Password
-            <input className={field} type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
-          </label>
-          <button
-            type="submit"
-            disabled={pending}
-            className="w-full rounded bg-blue-700 px-3 py-2 font-medium text-white hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 disabled:opacity-50"
-          >
-            Masuk
-          </button>
-        </form>
+    <div className="grid min-h-screen md:grid-cols-[minmax(0,7fr)_minmax(0,9fr)]">
+      <aside className="hidden flex-col bg-nav p-14 text-white md:flex">
+        <p className="text-xl font-bold"><span aria-hidden="true" className="mr-3">M3</span>MAN 3 Merangin</p>
+        <div className="my-auto max-w-md">
+          <p className="text-5xl leading-[1.12] font-bold tracking-tight">Kelola ujian dengan lebih mudah.</p>
+          <p className="mt-6 text-lg text-white/75">Ruang kerja digital untuk pengelolaan ujian.</p>
+        </div>
+      </aside>
+      <div className="flex items-center justify-center p-6">
+        <div className="card-pad w-full max-w-md p-8">
+          <p className="text-sm font-semibold text-brand">Selamat datang</p>
+          <h1 className="mt-1 text-[2rem] leading-tight font-bold">Masuk</h1>
+          <p className="page-sub">Panel Guru MAN 3 Merangin</p>
+          <form onSubmit={submit} className="mt-8 space-y-5">
+            {error && (
+              <div role="alert" className="alert alert-bad">
+                {error}
+              </div>
+            )}
+            <label className="label">
+              Username
+              <input className="field" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required autoFocus />
+            </label>
+            <label className="label">
+              Password
+              <input className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+            </label>
+            <button type="submit" disabled={pending} className="btn btn-primary mt-2 w-full md:min-h-11">
+              Masuk
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   )
