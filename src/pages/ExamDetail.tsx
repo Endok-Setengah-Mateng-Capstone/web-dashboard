@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, errorMessage } from '../api'
+import { copyText } from '../clipboard'
 import type { Exam } from '../types'
 
 const links = [['questions', 'Soal'], ['readiness', 'Kesiapan'], ['live', 'Monitor'], ['review', 'Pelanggaran'], ['results', 'Hasil']]
@@ -11,6 +12,7 @@ export default function ExamDetail() {
   const [note, setNote] = useState<{ ok: boolean; text: string }>()
   const [pending, setPending] = useState(false)
   const [customToken, setCustomToken] = useState('')
+  const tokenRef = useRef<HTMLParagraphElement>(null)
 
   useEffect(() => {
     api.get<Exam>(`/api/guru/exams/${id}`).then(setExam, (e) => setNote({ ok: false, text: errorMessage(e) }))
@@ -33,12 +35,13 @@ export default function ExamDetail() {
   }
 
   async function copy(token: string) {
-    try {
-      await navigator.clipboard.writeText(token)
-      setNote({ ok: true, text: 'Token disalin' })
-    } catch {
-      setNote({ ok: false, text: 'Gagal menyalin, salin token secara manual' })
-    }
+    if (await copyText(token)) return setNote({ ok: true, text: 'Token disalin' })
+    // Select the token so the user only has to press Ctrl+C.
+    const range = document.createRange()
+    range.selectNodeContents(tokenRef.current!)
+    window.getSelection()?.removeAllRanges()
+    window.getSelection()?.addRange(range)
+    setNote({ ok: false, text: 'Gagal menyalin otomatis. Token sudah dipilih, tekan Ctrl+C.' })
   }
 
   const published = exam?.status === 'PUBLISHED'
@@ -68,7 +71,7 @@ export default function ExamDetail() {
             {exam.token && (
               <div className="card-pad flex flex-col justify-between gap-4">
                 <p id="token-label" className="eyebrow">Token ujian</p>
-                <p aria-labelledby="token-label" className="font-mono text-4xl font-medium tracking-[0.15em] break-all text-brand">{exam.token}</p>
+                <p ref={tokenRef} aria-labelledby="token-label" className="font-mono select-all text-4xl font-medium tracking-[0.15em] break-all text-brand">{exam.token}</p>
                 <div>
                   <button className="btn" onClick={() => copy(exam.token!)}>
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>

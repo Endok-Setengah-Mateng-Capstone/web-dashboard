@@ -70,14 +70,17 @@ describe('ExamDetail', () => {
   it('copyGivesFeedbackAndHandlesClipboardFailure', async () => {
     mockFetch({ 'GET /api/guru/exams/e1': { status: 200, body: exam({ status: 'PUBLISHED', token: 'ABC123' }) } })
     const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('denied'))
+    Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true })
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    Object.defineProperty(document, 'execCommand', { value: () => false, configurable: true })
     renderPage()
     const btn = await screen.findByRole('button', { name: 'Salin token' })
     await userEvent.click(btn)
     expect(writeText).toHaveBeenCalledWith('ABC123')
     expect((await screen.findByRole('status')).textContent).toBe('Token disalin')
     await userEvent.click(btn)
-    expect((await screen.findByRole('alert')).textContent).toBe('Gagal menyalin, salin token secara manual')
+    expect((await screen.findByRole('alert')).textContent).toBe('Gagal menyalin otomatis. Token sudah dipilih, tekan Ctrl+C.')
+    expect(window.getSelection()?.toString()).toBe('ABC123')
   })
 
   it('unpublishSendsEmptyBodyAndKeepsToken', async () => {
