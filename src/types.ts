@@ -1,7 +1,8 @@
 // Mirrors backend/docs/guru-api.md. Times are server-formatted WIB strings; never convert them.
 export type Role = 'ADMIN' | 'GURU'
 export interface Me { id: string; name: string; role: Role }
-export interface Account { id: string; username: string; name: string; role: Role }
+export interface Account { id: string; username: string; name: string; role: Role; active: boolean }
+export const roleLabel = (r: Role) => (r === 'ADMIN' ? 'Admin' : 'Guru')
 export interface Student { nisn: string; name: string; className: string; active: boolean }
 export interface RowError { line: number; message: string }
 export interface ImportResult { imported: number }

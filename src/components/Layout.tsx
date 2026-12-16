@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useState, type ReactNode } from 'react'
 import { api, ApiError } from '../api'
-import type { Me } from '../types'
+import { roleLabel, type Me } from '../types'
 
 // Decorative 24px stroke icons (Lucide shapes); the link text is the accessible name.
 const Icon = ({ children }: { children: ReactNode }) => (
@@ -97,7 +97,7 @@ export default function Layout({ me }: { me: Me }) {
             <span aria-hidden="true" className="mx-2">/</span>
             <span aria-current="page" className="text-ink">{pageLabel(pathname)}</span>
           </nav>
-          <p className="shrink-0 text-xs font-semibold tracking-wide text-muted">{me.role}</p>
+          <p className="shrink-0 text-xs font-semibold tracking-wide text-muted">{roleLabel(me.role)}</p>
         </header>
         {logoutError && (
           <div role="alert" className="alert alert-bad mx-4 mt-4 md:mx-9">
@@ -105,7 +105,7 @@ export default function Layout({ me }: { me: Me }) {
           </div>
         )}
         <main className="mx-auto max-w-[1200px] px-4 py-6 md:px-9 md:py-10">
-          <Outlet />
+          <Outlet context={me} />
         </main>
       </div>
     </div>

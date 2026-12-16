@@ -37,9 +37,9 @@ describe('App', () => {
   })
 
   it('adminSeesAdminLinks', async () => {
-    mockFetch({ 'GET /api/guru/me': { status: 200, body: { id: '2', name: 'Admin', role: 'ADMIN' } } })
+    mockFetch({ 'GET /api/guru/me': { status: 200, body: { id: '2', name: 'Pak Admin', role: 'ADMIN' } } })
     renderApp()
-    await screen.findByText('Admin')
+    await screen.findByText('Pak Admin')
     screen.getByRole('link', { name: 'Akun Guru' })
     screen.getByRole('link', { name: 'Siswa' })
   })
