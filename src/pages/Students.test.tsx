@@ -18,7 +18,7 @@ describe('Students', () => {
     })
     render(<Students />)
     await screen.findByText('Ani Lestari')
-    await userEvent.upload(screen.getByLabelText('Impor CSV'), csv())
+    await userEvent.upload(screen.getByLabelText('Berkas CSV'), csv())
     const t = await screen.findByRole('table', { name: 'Kesalahan impor' })
     expect(t.querySelectorAll('tbody tr')).toHaveLength(2)
     expect(t.textContent).toContain('NISN harus berupa angka')
@@ -32,7 +32,7 @@ describe('Students', () => {
     })
     render(<Students />)
     await screen.findByText('Ani Lestari')
-    await userEvent.upload(screen.getByLabelText('Impor CSV'), csv())
+    await userEvent.upload(screen.getByLabelText('Berkas CSV'), csv())
     expect((await screen.findByRole('status')).textContent).toBe('30 siswa diimpor')
     await waitFor(() => expect(f.mock.calls.filter(([, i]) => (i?.method ?? 'GET') === 'GET')).toHaveLength(2))
     const post = f.mock.calls.find(([, i]) => i?.method === 'POST')!
@@ -121,5 +121,54 @@ describe('Students', () => {
     await screen.findByRole('status')
     const post = f.mock.calls.find(([, i]) => i?.method === 'POST')!
     expect(JSON.parse(post[1]!.body as string).password).toMatch(/^[A-HJKMNP-Za-hjkmnp-z2-9]{10}$/)
+  })
+
+  describe('filter', () => {
+    const three = [
+      { nisn: '111', name: 'Ani', className: 'XII IPA 1', active: true },
+      { nisn: '222', name: 'Budi', className: 'XII IPA 2', active: true },
+      { nisn: '333', name: 'Cici', className: 'XII IPA 1', active: true },
+    ]
+    const names = () => [...screen.getByRole('table').querySelectorAll('tbody tr')].map((r) => r.children[1].textContent)
+    const setup = async (rows = three) => {
+      mockFetch({ 'GET /api/guru/admin/students': { status: 200, body: rows } })
+      render(<Students />)
+      await screen.findByText(rows[0].name)
+      return userEvent.setup()
+    }
+
+    it('classFilterShowsOnlyThatClass', async () => {
+      const u = await setup()
+      await u.selectOptions(screen.getByLabelText('Filter kelas'), 'XII IPA 1')
+      expect(names()).toEqual(['Ani', 'Cici'])
+      screen.getByText('2 dari 3 siswa')
+    })
+
+    it('searchMatchesNameAndNisn', async () => {
+      const u = await setup()
+      const q = screen.getByLabelText('Cari nama atau NISN')
+      await u.type(q, 'bud')
+      expect(names()).toEqual(['Budi'])
+      await u.clear(q)
+      await u.type(q, '33')
+      expect(names()).toEqual(['Cici'])
+    })
+
+    it('noMatchShowsEmptyMessage', async () => {
+      const u = await setup()
+      await u.selectOptions(screen.getByLabelText('Filter kelas'), 'XII IPA 2')
+      await u.type(screen.getByLabelText('Cari nama atau NISN'), 'Ani')
+      screen.getByText('Tidak ada siswa yang cocok')
+      expect(screen.queryByText('Budi')).toBeNull()
+    })
+
+    it('classOptionsSortedNumerically', async () => {
+      await setup([
+        { nisn: '1', name: 'A', className: 'X 10', active: true },
+        { nisn: '2', name: 'B', className: 'X 2', active: true },
+      ])
+      const opts = [...(screen.getByLabelText('Filter kelas') as HTMLSelectElement).options].map((o) => o.text)
+      expect(opts).toEqual(['Semua kelas', 'X 2', 'X 10'])
+    })
   })
 })

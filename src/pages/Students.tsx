@@ -12,6 +12,8 @@ export default function Students() {
   const [target, setTarget] = useState<Student>()
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
+  const [klass, setKlass] = useState('')
+  const [query, setQuery] = useState('')
   const empty = { nisn: '', name: '', className: '', password: '' }
   const [form, setForm] = useState(empty)
   const field = (k: keyof typeof form) => ({
@@ -82,38 +84,47 @@ export default function Students() {
     })
   }
 
+  const classes = [...new Set(rows.map((s) => s.className))].sort((a, b) => a.localeCompare(b, 'id', { numeric: true }))
+  const q = query.trim().toLowerCase()
+  const shown = rows.filter((s) => (!klass || s.className === klass) && (!q || s.name.toLowerCase().includes(q) || s.nisn.includes(q)))
+
   return (
     <div>
       <div className="page-head">
         <div>
           <h1 className="page-title">Siswa</h1>
-          <p className="page-sub">{rows.length} siswa</p>
+          <p className="page-sub">{shown.length === rows.length ? `${rows.length} siswa` : `${shown.length} dari ${rows.length} siswa`}</p>
         </div>
       </div>
       <div className="space-y-4">
         {error && <p role="alert" className="alert alert-bad">{error}</p>}
         {notice && <p role="status" className="alert alert-ok">{notice}</p>}
-        <form onSubmit={add} className="card grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto] lg:items-end">
-          <label className="label">NISN<input className="field" required inputMode="numeric" pattern="[0-9]+" title="NISN harus berupa angka" autoComplete="off" {...field('nisn')} /></label>
-          <label className="label">Nama<input className="field" required autoComplete="off" {...field('name')} /></label>
-          <label className="label">Kelas<input className="field" required autoComplete="off" {...field('className')} /></label>
-          <PasswordField label="Password" value={form.password} onChange={(password) => setForm({ ...form, password })} />
-          <button disabled={busy} className="btn btn-primary md:min-h-10">Tambah siswa</button>
-        </form>
-        <div className="card p-4">
-          <label className="label max-w-md">
-            Impor CSV
-            <input
-              className="field"
-              type="file"
-              disabled={busy}
-              accept=".csv"
-              onChange={(e) => {
-                const input = e.target
-                if (input.files?.[0]) upload(input.files[0], () => { input.value = '' })
-              }}
-            />
-          </label>
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <form onSubmit={add} className="card-pad grid gap-4 sm:grid-cols-2">
+            <h2 className="text-base font-semibold sm:col-span-2">Tambah satu siswa</h2>
+            <label className="label">NISN<input className="field" required inputMode="numeric" pattern="[0-9]+" title="NISN harus berupa angka" autoComplete="off" {...field('nisn')} /></label>
+            <label className="label">Nama<input className="field" required autoComplete="off" {...field('name')} /></label>
+            <label className="label">Kelas<input className="field" required autoComplete="off" {...field('className')} /></label>
+            <PasswordField label="Password" value={form.password} onChange={(password) => setForm({ ...form, password })} />
+            <div className="sm:col-span-2"><button disabled={busy} className="btn btn-primary">Tambah siswa</button></div>
+          </form>
+          <div className="card-pad space-y-4">
+            <h2 className="text-base font-semibold">Impor banyak siswa (CSV)</h2>
+            <p className="hint mt-0 font-mono">Kolom: nisn,nama,kelas,password</p>
+            <label className="label">
+              Berkas CSV
+              <input
+                className="field"
+                type="file"
+                disabled={busy}
+                accept=".csv"
+                onChange={(e) => {
+                  const input = e.target
+                  if (input.files?.[0]) upload(input.files[0], () => { input.value = '' })
+                }}
+              />
+            </label>
+          </div>
         </div>
         {rowErrors.length > 0 && <RowErrors errors={rowErrors} />}
         {target && (
@@ -125,13 +136,29 @@ export default function Students() {
             <button type="button" className="btn md:min-h-10" onClick={() => setTarget(undefined)}>Batal</button>
           </form>
         )}
+        <div className="flex flex-wrap items-end gap-4">
+          <label className="label w-56">
+            Filter kelas
+            <select className="field" value={klass} onChange={(e) => setKlass(e.target.value)}>
+              <option value="">Semua kelas</option>
+              {classes.map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </label>
+          <label className="label w-72">
+            Cari nama atau NISN
+            <input className="field" type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </label>
+        </div>
         <div className="table-wrap">
           <table className="table">
             <thead>
               <tr><th>NISN</th><th>Nama</th><th>Kelas</th><th>Status</th><th>Aksi</th></tr>
             </thead>
             <tbody>
-              {rows.map((s) => (
+              {shown.length === 0 && (
+                <tr><td colSpan={5} className="text-center text-muted">{rows.length ? 'Tidak ada siswa yang cocok' : 'Belum ada siswa'}</td></tr>
+              )}
+              {shown.map((s) => (
                 <tr key={s.nisn}>
                   <td className="num">{s.nisn}</td><td className="font-medium">{s.name}</td><td>{s.className}</td>
                   <td><span className={`badge ${s.active ? 'badge-ok' : 'badge-neutral'}`}>{s.active ? 'Aktif' : 'Nonaktif'}</span></td>
