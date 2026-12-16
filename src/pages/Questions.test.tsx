@@ -41,9 +41,27 @@ describe('Questions', () => {
     const f = mockFetch(base())
     renderPage()
     const input = await screen.findByLabelText(/^Gambar \(opsional/)
-    await userEvent.upload(input, new File([new Uint8Array(300 * 1024 + 1)], 'big.png', { type: 'image/png' }))
-    expect((await screen.findByRole('alert')).textContent).toBe('Gambar maksimal 300 KB')
+    await userEvent.upload(input, new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Gambar maksimal 5 MB')
     expect(f.mock.calls.every(([, i]) => i?.method !== 'POST')).toBe(true)
+  })
+
+  it('fourMbImageAllowed', async () => {
+    const f = mockFetch({ ...base(), 'POST /api/guru/exams/e1/questions': { status: 201, body: q } })
+    renderPage()
+    const u = userEvent.setup()
+    const input = await screen.findByLabelText(/^Gambar \(opsional/)
+    const photo = new File([new Uint8Array(4 * 1024 * 1024)], 'foto.png', { type: 'image/png' })
+    await u.upload(input, photo)
+    expect(screen.queryByRole('alert')).toBeNull()
+    await u.type(screen.getByLabelText('Teks soal'), 'Soal?')
+    await u.type(screen.getByLabelText('Opsi A'), 'x')
+    await u.type(screen.getByLabelText('Opsi B'), 'y')
+    await u.click(screen.getByLabelText('Kunci opsi A'))
+    await u.click(screen.getByRole('button', { name: 'Simpan soal' }))
+    await waitFor(() => expect(f.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(true))
+    const post = f.mock.calls.find(([, i]) => i?.method === 'POST')!
+    expect((post[1]!.body as FormData).get('image')).toBe(photo)
   })
 
   it('wrongImageTypeRejectedBeforeUpload', async () => {

@@ -4,7 +4,7 @@ import { api, ApiError, errorMessage } from '../api'
 import RowErrors from '../components/RowErrors'
 import type { Exam, ImportResult, Question, RowError } from '../types'
 
-const MAX_IMAGE = 307200
+const MAX_IMAGE = 5 * 1024 * 1024 // server shrinks it to 1280 px before storing
 const letter = (i: number) => String.fromCharCode(65 + i)
 const poin = (n: number) => `${String(n).replace('.', ',')} poin`
 
@@ -93,7 +93,7 @@ export default function Questions() {
       return
     }
     if (f && f.size > MAX_IMAGE) {
-      setError('Gambar maksimal 300 KB')
+      setError('Gambar maksimal 5 MB')
       setImage(undefined)
       setFormKey((k) => k + 1)
       return
@@ -263,7 +263,7 @@ export default function Questions() {
               </button>
             </fieldset>
             <label className="label">
-              Gambar (opsional, JPEG/PNG, maks. 300 KB)
+              Gambar (opsional, JPEG/PNG, maks. 5 MB, otomatis diperkecil)
               <input key={formKey} className="field" type="file" accept="image/jpeg,image/png" onChange={(e) => pickImage(e.target.files?.[0])} />
             </label>
             {editing?.hasImage && (
