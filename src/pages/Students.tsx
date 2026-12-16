@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../api'
+import PasswordField from '../components/PasswordField'
 import RowErrors from '../components/RowErrors'
 import type { ImportResult, RowError, Student } from '../types'
 
@@ -96,7 +97,7 @@ export default function Students() {
           <label className="label">NISN<input className="field" required inputMode="numeric" pattern="[0-9]+" title="NISN harus berupa angka" autoComplete="off" {...field('nisn')} /></label>
           <label className="label">Nama<input className="field" required autoComplete="off" {...field('name')} /></label>
           <label className="label">Kelas<input className="field" required autoComplete="off" {...field('className')} /></label>
-          <label className="label">Password<input className="field" type="password" required autoComplete="new-password" {...field('password')} /></label>
+          <PasswordField label="Password" value={form.password} onChange={(password) => setForm({ ...form, password })} />
           <button disabled={busy} className="btn btn-primary md:min-h-10">Tambah siswa</button>
         </form>
         <div className="card p-4">
@@ -117,10 +118,9 @@ export default function Students() {
         {rowErrors.length > 0 && <RowErrors errors={rowErrors} />}
         {target && (
           <form onSubmit={reset} className="card flex flex-wrap items-end gap-3 border-brand/40 p-4">
-            <label className="label min-w-64 flex-1">
-              Password baru untuk {target.name} ({target.nisn})
-              <input className="field" type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-            </label>
+            <div className="min-w-64 flex-1">
+              <PasswordField label={`Password baru untuk ${target.name} (${target.nisn})`} value={password} onChange={setPassword} />
+            </div>
             <button className="btn btn-primary md:min-h-10" disabled={busy}>Simpan</button>
             <button type="button" className="btn md:min-h-10" onClick={() => setTarget(undefined)}>Batal</button>
           </form>

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api } from '../api'
+import PasswordField from '../components/PasswordField'
 import type { Account } from '../types'
 
 export default function Accounts() {
@@ -43,7 +44,7 @@ export default function Accounts() {
       <form onSubmit={submit} className="card mb-6 grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
         <label className="label">Username<input className="field" required autoComplete="off" {...field('username')} /></label>
         <label className="label">Nama<input className="field" required {...field('name')} /></label>
-        <label className="label">Password<input className="field" type="password" required autoComplete="new-password" {...field('password')} /></label>
+        <PasswordField label="Password" value={form.password} onChange={(password) => setForm({ ...form, password })} />
         <button disabled={busy} className="btn btn-primary md:min-h-10">Tambah guru</button>
       </form>
       <div className="table-wrap">

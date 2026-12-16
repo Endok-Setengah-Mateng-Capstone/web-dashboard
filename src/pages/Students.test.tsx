@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import Students from './Students'
@@ -104,5 +104,22 @@ describe('Students', () => {
     await screen.findByRole('status')
     const post = f.mock.calls.find(([, i]) => i?.method === 'POST')!
     expect(JSON.parse(post[1]!.body as string)).toEqual({ password: 'newpass' })
+  })
+
+  it('resetPasswordCanGenerate', async () => {
+    const f = mockFetch({
+      'GET /api/guru/admin/students': { status: 200, body: [ani] },
+      'POST /api/guru/admin/students/1234567890/reset-password': { status: 204 },
+    })
+    render(<Students />)
+    await screen.findByText('Ani Lestari')
+    const u = userEvent.setup()
+    await u.click(screen.getByRole('button', { name: 'Reset password' }))
+    const form = screen.getByLabelText('Password baru untuk Ani Lestari (1234567890)').closest('form')!
+    await u.click(within(form).getByRole('button', { name: 'Buat otomatis' }))
+    await u.click(within(form).getByRole('button', { name: 'Simpan' }))
+    await screen.findByRole('status')
+    const post = f.mock.calls.find(([, i]) => i?.method === 'POST')!
+    expect(JSON.parse(post[1]!.body as string).password).toMatch(/^[A-HJKMNP-Za-hjkmnp-z2-9]{10}$/)
   })
 })
