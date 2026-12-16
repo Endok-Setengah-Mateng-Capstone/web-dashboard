@@ -164,7 +164,7 @@ export default function Students() {
                   <td><span className={`badge ${s.active ? 'badge-ok' : 'badge-neutral'}`}>{s.active ? 'Aktif' : 'Nonaktif'}</span></td>
                   <td>
                     <div className="flex gap-2">
-                      <button className="btn btn-sm" disabled={busy} onClick={() => setTarget(s)}>Reset password</button>
+                      <button className="btn btn-sm" disabled={busy} onClick={() => { setTarget(s); setPassword('') }}>Reset password</button>
                       <button className={`btn btn-sm ${s.active ? 'btn-danger' : ''}`} disabled={busy} onClick={() => toggle(s)}>{s.active ? 'Nonaktifkan' : 'Aktifkan'}</button>
                     </div>
                   </td>

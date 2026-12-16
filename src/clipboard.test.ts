@@ -45,4 +45,14 @@ describe('copyText', () => {
     expect(await copyText('ABC123')).toBe(false)
     expect(document.querySelector('textarea')).toBeNull()
   })
+
+  it('restoresFocusAfterFallback', async () => {
+    setEnv(false, undefined)
+    const btn = document.createElement('button')
+    document.body.appendChild(btn)
+    btn.focus()
+    await copyText('ABC123')
+    expect(document.activeElement).toBe(btn)
+    btn.remove()
+  })
 })

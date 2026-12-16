@@ -9,6 +9,7 @@ export async function copyText(text: string): Promise<boolean> {
       // fall through to the legacy path
     }
   }
+  const prev = document.activeElement as HTMLElement | null
   const ta = document.createElement('textarea')
   ta.value = text
   ta.readOnly = true
@@ -23,5 +24,6 @@ export async function copyText(text: string): Promise<boolean> {
     return false
   } finally {
     ta.remove()
+    prev?.focus() // keep keyboard users where they were
   }
 }

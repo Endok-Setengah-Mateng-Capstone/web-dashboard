@@ -171,4 +171,20 @@ describe('Students', () => {
       expect(opts).toEqual(['Semua kelas', 'X 2', 'X 10'])
     })
   })
+
+  it('resetFormClearsPasswordWhenSwitchingStudent', async () => {
+    const budi = { nisn: '222', name: 'Budi', className: 'XII IPA 1', active: true }
+    mockFetch({ 'GET /api/guru/admin/students': { status: 200, body: [ani, budi] } })
+    render(<Students />)
+    await screen.findByText('Budi')
+    const u = userEvent.setup()
+    const resets = screen.getAllByRole('button', { name: 'Reset password' })
+    await u.click(resets[0])
+    const form = screen.getByLabelText('Password baru untuk Ani Lestari (1234567890)').closest('form')!
+    await u.click(within(form).getByRole('button', { name: 'Buat otomatis' }))
+    await u.click(resets[1])
+    const pw = screen.getByLabelText('Password baru untuk Budi (222)') as HTMLInputElement
+    expect(pw.value).toBe('')
+    expect(pw.type).toBe('password')
+  })
 })

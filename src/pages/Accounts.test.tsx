@@ -120,4 +120,21 @@ describe('Accounts', () => {
     await screen.findByText('Pak Admin')
     expect(screen.getAllByRole('button', { name: 'Nonaktifkan' })).toHaveLength(1)
   })
+
+  it('typedPasswordHiddenAfterGeneratedOneWasSubmitted', async () => {
+    mockFetch({
+      'GET /api/guru/admin/accounts': { status: 200, body: [guru] },
+      'POST /api/guru/admin/accounts': { status: 201, body: { id: '2', username: 'guru2', name: 'Pak Budi', role: 'GURU', active: true } },
+    })
+    render(<Accounts />)
+    await screen.findByText('Bu Siti')
+    const u = userEvent.setup()
+    await u.type(screen.getByLabelText('Username'), 'guru2')
+    await u.type(screen.getByLabelText('Nama'), 'Pak Budi')
+    await u.click(screen.getByRole('button', { name: 'Buat otomatis' }))
+    await u.click(screen.getByRole('button', { name: 'Tambah guru' }))
+    await screen.findByText('Pak Budi')
+    await u.type(screen.getByLabelText('Password'), 'rahasia')
+    expect((screen.getByLabelText('Password') as HTMLInputElement).type).toBe('password')
+  })
 })
