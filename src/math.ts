@@ -41,12 +41,13 @@ export function mathSegments(text: string): Segment[] {
 }
 
 const MAX_LATEX = 300
-const FORBIDDEN = /\\(def|edef|gdef|xdef|let|newcommand|renewcommand|providecommand|newenvironment|renewenvironment|DeclareMathOperator|romannumeral|jlm[A-Za-z]*)(?![A-Za-z])|\*\s*\{\s*\d/
+const FORBIDDEN = /\\(def|edef|gdef|xdef|let|newcommand|renewcommand|providecommand|newenvironment|renewenvironment|DeclareMathOperator|romannumeral|jlm[A-Za-z]*)(?![A-Za-z])|\*\s*[{\d+-]/
 
 /**
  * Whether the student app will render this formula. Same rule as Android's formulaAllowed
- * (MathText.kt): at most 300 characters, no macro definitions, \romannumeral or `*{n}` column
- * repetition. The phone shows anything else as raw source; it also drops formulas whose image would
- * be huge and renders at most 30 formulas per text, which this preview does not mirror.
+ * (MathText.kt): at most 300 characters, no macro definitions or \romannumeral, and no `*` before
+ * a brace, digit or sign (array column repetition). The phone shows anything else as raw source; it
+ * also drops formulas whose image would be huge and renders at most 30 formulas per text, which this
+ * preview does not mirror.
  */
 export const formulaAllowed = (tex: string) => tex.length <= MAX_LATEX && !FORBIDDEN.test(tex)

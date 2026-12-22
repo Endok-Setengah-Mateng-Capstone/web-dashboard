@@ -24,7 +24,7 @@ describe('formulaAllowed', () => {
   // Same rule as the Android app (MathText.kt formulaAllowed)
   it('acceptsOrdinaryMathAndRejectsMacrosAndLongFormulas', () => {
     expect(formulaAllowed('\\frac{1}{2} + \\sqrt{x}')).toBe(true)
-    for (const bad of ['\\def\\a{x}', '\\newcommand{\\b}{x}', '\\let\\a\\b', '\\jlmText{x}', '\\DeclareMathOperator{\\f}{f}', '\\romannumeral 5000', '\\begin{array}{*{1000}{c}}x\\end{array}', 'x'.repeat(301)]) {
+    for (const bad of ['\\def\\a{x}', '\\newcommand{\\b}{x}', '\\let\\a\\b', '\\jlmText{x}', '\\DeclareMathOperator{\\f}{f}', '\\romannumeral 5000', '\\begin{array}{*{1000}{c}}x\\end{array}', '\\begin{array}{*{+1000}{c}}x\\end{array}', '\\begin{array}{*9{*9{c}}}x\\end{array}', 'x'.repeat(301)]) {
       expect(formulaAllowed(bad)).toBe(false)
     }
     expect(formulaAllowed('\\left(x\\right)')).toBe(true)
