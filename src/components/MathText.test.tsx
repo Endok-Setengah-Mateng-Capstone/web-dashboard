@@ -26,4 +26,12 @@ describe('MathText', () => {
     expect(container.querySelector('img')).toBeNull()
     expect(container.querySelector('a')).toBeNull()
   })
+
+  it('formulaThePhoneRefusesIsShownRawAndFlagged', () => {
+    const { container } = render(<MathText text={'a $\\def\\x{1}\\x$'} />)
+    expect(container.querySelector('.katex')).toBeNull()
+    const flagged = container.querySelector('[title]')
+    expect(flagged?.textContent).toBe('$\\def\\x{1}\\x$')
+    expect(flagged?.getAttribute('title')).toContain('tidak akan tampil di HP')
+  })
 })
