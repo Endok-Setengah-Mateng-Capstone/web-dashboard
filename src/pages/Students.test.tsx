@@ -187,4 +187,12 @@ describe('Students', () => {
     expect(pw.value).toBe('')
     expect(pw.type).toBe('password')
   })
+
+  it('studentTemplateLinkPresent', async () => {
+    mockFetch({ 'GET /api/guru/admin/students': { status: 200, body: [] } })
+    render(<Students />)
+    const a = screen.getByRole('link', { name: 'Unduh template CSV' })
+    expect(a.getAttribute('href')).toMatch(/templates\/template-siswa\.csv$/)
+    expect(a.hasAttribute('download')).toBe(true)
+  })
 })

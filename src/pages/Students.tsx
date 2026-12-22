@@ -111,6 +111,10 @@ export default function Students() {
           <div className="card-pad space-y-4">
             <h2 className="text-base font-semibold">Impor banyak siswa (CSV)</h2>
             <p className="hint mt-0 font-mono">Kolom: nisn,nama,kelas,password</p>
+            <p className="hint mt-0">
+              Di Excel, ubah format kolom NISN menjadi Text agar angka 0 di depan tidak hilang, lalu simpan sebagai CSV.
+            </p>
+            <a className="link text-sm" href={`${import.meta.env.BASE_URL}templates/template-siswa.csv`} download>Unduh template CSV</a>
             <label className="label">
               Berkas CSV
               <input

@@ -5,6 +5,7 @@ import RowErrors from '../components/RowErrors'
 import type { Exam, ImportResult, Question, RowError } from '../types'
 
 const MAX_IMAGE = 5 * 1024 * 1024 // server shrinks it to 1280 px before storing
+const templates = `${import.meta.env.BASE_URL}templates/`
 const letter = (i: number) => String.fromCharCode(65 + i)
 const poin = (n: number) => `${String(n).replace('.', ',')} poin`
 
@@ -28,9 +29,10 @@ export default function Questions() {
   const [opts, setOpts] = useState<Opt[]>(blank)
   const [image, setImage] = useState<File>()
   const [removeImage, setRemoveImage] = useState(false)
-  const [csv, setCsv] = useState<File>()
+  const [file, setFile] = useState<File>()
+  const [errorUnit, setErrorUnit] = useState<'Baris' | 'Soal'>('Baris')
   const [formKey, setFormKey] = useState(0) // remounts the image input to clear it
-  const [csvKey, setCsvKey] = useState(0) // remounts the CSV input; cleared together with `csv`
+  const [fileKey, setFileKey] = useState(0) // remounts the import input; cleared together with `file`
 
   const load = useCallback(async () => {
     try {
@@ -101,7 +103,7 @@ export default function Questions() {
     setImage(f)
   }
 
-  async function run(fn: () => Promise<void>) {
+  async function run(fn: () => Promise<void>, rows = 'baris') {
     setPending(true)
     setError('')
     setRowErrors([])
@@ -112,7 +114,7 @@ export default function Questions() {
       const errs = err instanceof ApiError ? (err.body as { errors?: RowError[] } | undefined)?.errors : undefined
       if (Array.isArray(errs)) {
         setRowErrors(errs)
-        setError('Impor gagal, periksa baris berikut.')
+        setError(`Impor gagal, periksa ${rows} berikut.`)
       } else setError(errorMessage(err))
     } finally {
       setPending(false)
@@ -149,18 +151,20 @@ export default function Questions() {
     })
   }
 
-  function importCsv(e: FormEvent) {
+  function importFile(e: FormEvent) {
     e.preventDefault()
-    if (!csv) return setError('Pilih berkas CSV dulu')
+    if (!file) return setError('Pilih berkas soal dulu')
+    const word = file.name.toLowerCase().endsWith('.docx')
+    setErrorUnit(word ? 'Soal' : 'Baris')
     void run(async () => {
       const fd = new FormData()
-      fd.append('file', csv)
-      const r = await api.send<ImportResult>('POST', `/api/guru/exams/${id}/questions/import`, fd)
+      fd.append('file', file)
+      const r = await api.send<ImportResult>('POST', `/api/guru/exams/${id}/questions/${word ? 'import-docx' : 'import'}`, fd)
       setInfo(`${r.imported} soal berhasil diimpor`)
-      setCsv(undefined)
-      setCsvKey((k) => k + 1)
+      setFile(undefined)
+      setFileKey((k) => k + 1)
       await load()
-    })
+    }, word ? 'soal' : 'baris')
   }
 
   return (
@@ -183,11 +187,11 @@ export default function Questions() {
         </div>
       )}
       {info && <p role="status" className="alert alert-ok">{info}</p>}
-      {rowErrors.length > 0 && <RowErrors errors={rowErrors} />}
+      {rowErrors.length > 0 && <RowErrors errors={rowErrors} unit={errorUnit} />}
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <ul className="space-y-3">
-          {questions.length === 0 && !loadError && <li className="empty">Belum ada soal. Tambah soal lewat formulir atau impor CSV.</li>}
+          {questions.length === 0 && !loadError && <li className="empty">Belum ada soal. Tambah soal lewat formulir atau impor berkas Word/CSV.</li>}
           {questions.map((q) => (
             <li key={q.id} className={`card p-5 transition-colors duration-150 ${editing?.id === q.id ? 'border-brand ring-2 ring-brand/15' : ''}`}>
               <div className="flex gap-4">
@@ -280,12 +284,18 @@ export default function Questions() {
             </div>
           </form>
 
-          <form onSubmit={importCsv} className="card-pad space-y-4">
-            <h2 className="text-base font-semibold">Impor soal dari CSV</h2>
-            <p className="hint mt-0 font-mono break-all">Kolom: soal;tipe;opsi_a;opsi_b;opsi_c;opsi_d;opsi_e;kunci;poin (poin opsional)</p>
+          <form onSubmit={importFile} className="card-pad space-y-4">
+            <h2 className="text-base font-semibold">Impor soal dari Word atau CSV</h2>
+            <p className="hint mt-0">
+              Word: satu tabel per soal, gambar JPEG/PNG ikut terimpor. CSV: kolom soal;tipe;opsi_a..opsi_e;kunci;poin.
+            </p>
+            <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              <a className="link" href={`${templates}template-soal.docx`} download>Unduh template Word</a>
+              <a className="link" href={`${templates}template-soal.csv`} download>Unduh template CSV</a>
+            </p>
             <label className="label">
-              Berkas CSV
-              <input key={csvKey} className="field" type="file" accept=".csv,text/csv" onChange={(e) => setCsv(e.target.files?.[0])} />
+              Berkas soal
+              <input key={fileKey} className="field" type="file" accept=".docx,.csv,text/csv" onChange={(e) => setFile(e.target.files?.[0])} />
             </label>
             <button type="submit" disabled={pending} className="btn btn-primary">
               Impor

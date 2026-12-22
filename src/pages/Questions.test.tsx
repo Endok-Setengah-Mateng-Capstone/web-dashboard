@@ -76,11 +76,11 @@ describe('Questions', () => {
   it('importWithoutFileAfterSuccessAsksForFileAndSendsNothing', async () => {
     const f = mockFetch({ ...base(), 'POST /api/guru/exams/e1/questions/import': { status: 200, body: { imported: 1 } } })
     renderPage()
-    await userEvent.upload(await screen.findByLabelText('Berkas CSV'), new File(['x'], 'a.csv', { type: 'text/csv' }))
+    await userEvent.upload(await screen.findByLabelText('Berkas soal'), new File(['x'], 'a.csv', { type: 'text/csv' }))
     await userEvent.click(screen.getByRole('button', { name: 'Impor' }))
     await screen.findByText('1 soal berhasil diimpor')
     await userEvent.click(screen.getByRole('button', { name: 'Impor' }))
-    expect((await screen.findByRole('alert')).textContent).toBe('Pilih berkas CSV dulu')
+    expect((await screen.findByRole('alert')).textContent).toBe('Pilih berkas soal dulu')
     expect(f.mock.calls.filter(([, i]) => i?.method === 'POST')).toHaveLength(1)
   })
 
@@ -120,11 +120,36 @@ describe('Questions', () => {
       'POST /api/guru/exams/e1/questions/import': { status: 422, body: { errors: [{ line: 4, message: 'Kunci E tidak ada pada pilihan' }] } },
     })
     renderPage()
-    await userEvent.upload(await screen.findByLabelText('Berkas CSV'), new File(['x'], 'a.csv', { type: 'text/csv' }))
+    await userEvent.upload(await screen.findByLabelText('Berkas soal'), new File(['x'], 'a.csv', { type: 'text/csv' }))
     await userEvent.click(screen.getByRole('button', { name: 'Impor' }))
     await screen.findByText('Kunci E tidak ada pada pilihan')
     expect(within(screen.getByRole('table')).getByText('4')).toBeTruthy()
     expect(screen.getByRole('alert').textContent).toBe('Impor gagal, periksa baris berikut.')
+  })
+
+  it('docxImportUsesWordRouteAndNumbersErrorsBySoal', async () => {
+    const f = mockFetch({
+      ...base(),
+      'POST /api/guru/exams/e1/questions/import-docx': { status: 422, body: { errors: [{ line: 2, message: 'Kunci jawaban wajib diisi' }] } },
+    })
+    renderPage()
+    await userEvent.upload(await screen.findByLabelText('Berkas soal'), new File(['x'], 'Soal.DOCX'))
+    await userEvent.click(screen.getByRole('button', { name: 'Impor' }))
+    await screen.findByText('Kunci jawaban wajib diisi')
+    const table = screen.getByRole('table')
+    expect(within(table).getByRole('columnheader', { name: 'Soal' })).toBeTruthy()
+    expect(within(table).getByText('2')).toBeTruthy()
+    expect(f.mock.calls.some(([u, i]) => i?.method === 'POST' && String(u).endsWith('/questions/import'))).toBe(false)
+  })
+
+  it('templateLinksPointToBundledFiles', async () => {
+    mockFetch(base())
+    renderPage()
+    const word = await screen.findByRole('link', { name: 'Unduh template Word' })
+    expect(word.getAttribute('href')).toMatch(/templates\/template-soal\.docx$/)
+    expect(word.hasAttribute('download')).toBe(true)
+    const csv = screen.getByRole('link', { name: 'Unduh template CSV' })
+    expect(csv.getAttribute('href')).toMatch(/templates\/template-soal\.csv$/)
   })
 
   it('publishedExamShowsVersionWarning', async () => {
