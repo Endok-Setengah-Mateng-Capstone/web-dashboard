@@ -213,6 +213,9 @@ describe('Questions', () => {
     mf.value = '\\def\\a{1}\\a'
     await userEvent.click(screen.getByRole('button', { name: 'Sisipkan rumus' }))
     expect(screen.getByRole('alert').textContent).toContain('tidak akan tampil di HP siswa')
+    mf.value = '\\frac{1}{'
+    await userEvent.click(screen.getByRole('button', { name: 'Sisipkan rumus' }))
+    expect(screen.getByRole('alert').textContent).toContain('tidak bisa ditampilkan')
     expect(screen.getByLabelText('Teks soal').querySelector('.math-chip')).toBeNull()
   })
 

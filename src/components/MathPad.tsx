@@ -1,3 +1,4 @@
+import katex from 'katex'
 import { useEffect, useRef, useState } from 'react'
 import { FORMULA_RULE, formulaAllowed } from '../math'
 
@@ -29,7 +30,7 @@ export const KEYS: [string, string, string][] = [
 /** The subset of MathLive's element this pad uses. */
 interface Field extends HTMLElement {
   value: string
-  getValue(format: 'latex'): string
+  getValue(format: 'latex-expanded'): string
   executeCommand(cmd: [string, string]): boolean
   mathVirtualKeyboardPolicy: string
 }
@@ -97,22 +98,28 @@ export default function MathPad({
   function save() {
     const f = mf.current
     if (!f) return
-    const out = toPhone(f.getValue('latex'))
+    // expanded: MathLive's own macros (\exponentialE) become standard LaTeX (\mathrm{e})
+    const out = toPhone(f.getValue('latex-expanded'))
     if (/\\placeholder/.test(out)) return setError('Isi dulu semua kotak kosong di rumus.')
     if (!out) return onRemove ? onRemove() : onClose()
     if (!formulaAllowed(out)) return setError(`Rumus ini tidak akan tampil di HP siswa. ${FORMULA_RULE}`)
+    try {
+      katex.renderToString(out, { throwOnError: true })
+    } catch {
+      return setError('Rumus ini tidak bisa ditampilkan. Periksa lagi, atau hapus bagian yang baru diketik.')
+    }
     onSave(out)
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 grid overflow-y-auto bg-ink/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={dialog}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="math-pad-title"
-        className="card-pad w-full max-w-2xl space-y-4"
+        className="card-pad m-auto w-full max-w-2xl space-y-4"
         onKeyDown={(e) => e.key === 'Escape' && onClose()}
       >
         <h2 id="math-pad-title" className="text-lg font-semibold">Rumus</h2>
