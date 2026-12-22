@@ -40,6 +40,19 @@ export function mathSegments(text: string): Segment[] {
   return out
 }
 
+/**
+ * Inverse of mathSegments: `$` in prose becomes `\$`, formulas are wrapped in `$`, empty ones dropped.
+ * Prose ending in `\` right before a formula gets a space, else `\$` would read as a literal dollar.
+ */
+export const joinSegments = (segs: Segment[]) =>
+  segs
+    .map((g, i) =>
+      g.math
+        ? (g.s ? `$${g.s}$` : '')
+        : g.s.replaceAll('$', '\\$') + (g.s.endsWith('\\') && segs[i + 1]?.math && segs[i + 1].s ? ' ' : ''),
+    )
+    .join('')
+
 const MAX_LATEX = 300
 const FORBIDDEN = /\\(def|edef|gdef|xdef|let|newcommand|renewcommand|providecommand|newenvironment|renewenvironment|DeclareMathOperator|romannumeral|makeatletter|makeatother|multicolumn|multirow|hdotsfor|jlm[A-Za-z]*)(?![A-Za-z])|\\[A-Za-z]*@|(?<!\\)(\\\\)*%/
 const COLUMN_ENV = /\\begin\s*\{\s*(array|tabular)/

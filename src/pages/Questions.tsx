@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
 import { api, ApiError, errorMessage } from '../api'
+import MathInput, { type MathField, type OpenPad } from '../components/MathInput'
+import MathPad, { KEYS } from '../components/MathPad'
 import MathText, { FormulaWarning } from '../components/MathText'
 import RowErrors from '../components/RowErrors'
 import type { Exam, ImportResult, Question, RowError } from '../types'
@@ -9,24 +11,6 @@ const MAX_IMAGE = 5 * 1024 * 1024 // server shrinks it to 1280 px before storing
 const templates = `${import.meta.env.BASE_URL}templates/`
 const letter = (i: number) => String.fromCharCode(65 + i)
 const poin = (n: number) => `${String(n).replace('.', ',')} poin`
-
-// [button text, spoken name, LaTeX]: commands both KaTeX (web) and JLatexMath (phone) render
-const SNIPPETS: [string, string, string][] = [
-  ['a/b', 'pecahan', '\\frac{a}{b}'],
-  ['√x', 'akar', '\\sqrt{x}'],
-  ['x²', 'pangkat', 'x^{2}'],
-  ['x₁', 'indeks', 'x_{1}'],
-  ['π', 'pi', '\\pi'],
-  ['×', 'kali', '\\times'],
-  ['÷', 'bagi', '\\div'],
-  ['±', 'plus minus', '\\pm'],
-  ['≤', 'kurang dari sama dengan', '\\le'],
-  ['≥', 'lebih dari sama dengan', '\\ge'],
-  ['≠', 'tidak sama dengan', '\\ne'],
-  ['°', 'derajat', '^{\\circ}'],
-  ['∫', 'integral', '\\int_{a}^{b}'],
-  ['Σ', 'sigma', '\\sum_{i=1}^{n}'],
-]
 
 interface Opt { text: string; correct: boolean }
 const blank = (): Opt[] => [{ text: '', correct: false }, { text: '', correct: false }]
@@ -51,9 +35,11 @@ export default function Questions() {
   const [file, setFile] = useState<File>()
   const [errorUnit, setErrorUnit] = useState<'Baris' | 'Soal'>('Baris')
   const [formKey, setFormKey] = useState(0) // remounts the image input to clear it
-  // last focused text field (null index = question text): where the formula toolbar inserts
-  const target = useRef<{ el: HTMLInputElement | HTMLTextAreaElement; i: number | null } | null>(null)
-  const textRef = useRef<HTMLTextAreaElement>(null)
+  // last focused text field: where toolbar formulas go (the question text until one is focused)
+  const target = useRef<MathField | null>(null)
+  const textField = useRef<MathField | null>(null)
+  const [pad, setPad] = useState<{ tex: string; insert?: string; save: (tex: string) => void; remove?: () => void }>()
+  const openPad: OpenPad = (tex, save, remove) => setPad({ tex, save, remove })
   const imageUrl = useMemo(() => (image ? URL.createObjectURL?.(image) : undefined), [image])
   useEffect(() => () => { if (imageUrl) URL.revokeObjectURL(imageUrl) }, [imageUrl])
   const [fileKey, setFileKey] = useState(0) // remounts the import input; cleared together with `file`
@@ -108,20 +94,6 @@ export default function Questions() {
 
   const setOpt = (i: number, patch: Partial<Opt>) => setOpts((p) => p.map((o, j) => (j === i ? { ...o, ...patch } : o)))
 
-  function insertFormula(tex: string) {
-    const t = target.current ?? (textRef.current && { el: textRef.current, i: null })
-    if (!t) return
-    const snippet = `$${tex}$`
-    const start = t.el.selectionStart ?? t.el.value.length
-    const end = t.el.selectionEnd ?? start
-    const value = t.el.value.slice(0, start) + snippet + t.el.value.slice(end)
-    if (t.i === null) setText(value)
-    else setOpt(t.i, { text: value })
-    requestAnimationFrame(() => {
-      t.el.focus()
-      t.el.setSelectionRange(start + snippet.length, start + snippet.length)
-    })
-  }
   const markCorrect = (i: number, on: boolean) =>
     setOpts(opts.map((o, j) => (qtype === 'SINGLE' ? { ...o, correct: j === i } : j === i ? { ...o, correct: on } : o)))
 
@@ -162,6 +134,9 @@ export default function Questions() {
 
   function submit(e: FormEvent) {
     e.preventDefault()
+    // the formula fields are not form controls, so `required` cannot check them
+    if (!text.trim()) return setError('Teks soal wajib diisi')
+    if (opts.some((o) => !o.text.trim())) return setError('Semua opsi jawaban wajib diisi')
     void run(async () => {
       const fd = new FormData()
       fd.append('text', text)
@@ -228,6 +203,15 @@ export default function Questions() {
       {info && <p role="status" className="alert alert-ok">{info}</p>}
       {rowErrors.length > 0 && <RowErrors errors={rowErrors} unit={errorUnit} />}
 
+      {pad && (
+        <MathPad
+          tex={pad.tex}
+          insert={pad.insert}
+          onSave={(t) => { pad.save(t); setPad(undefined) }}
+          onRemove={pad.remove && (() => { pad.remove!(); setPad(undefined) })}
+          onClose={() => setPad(undefined)}
+        />
+      )}
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <ul className="space-y-3">
           {questions.length === 0 && !loadError && <li className="empty">Belum ada soal. Tambah soal lewat formulir atau impor berkas Word/CSV.</li>}
@@ -270,19 +254,23 @@ export default function Questions() {
         <div className="space-y-6 xl:sticky xl:top-6">
           <form onSubmit={submit} className="card-pad space-y-4">
             <h2 className="text-base font-semibold">{editing ? `Ubah soal ${editing.no}` : 'Tambah soal'}</h2>
-            <div role="toolbar" aria-label="Sisipkan rumus" className="flex flex-wrap gap-1">
-              {SNIPPETS.map(([label, name, tex]) => (
-                <button key={name} type="button" className="btn btn-sm px-2 font-mono" aria-label={`Sisipkan ${name}`} title={`Sisipkan ${name}`} onClick={() => insertFormula(tex)}>
+            <div role="toolbar" aria-label="Sisipkan rumus" className="flex flex-wrap gap-1.5">
+              <button type="button" className="btn btn-sm" onClick={() => setPad({ tex: '', save: (t) => (target.current ?? textField.current)?.insert(t) })}>
+                Rumus baru
+              </button>
+              {KEYS.slice(0, 7).map(([label, name, tex]) => (
+                <button key={name} type="button" className="btn btn-sm px-2.5 text-base" aria-label={`Sisipkan ${name}`} title={`Sisipkan ${name}`}
+                  onClick={() => setPad({ tex: '', insert: tex, save: (t) => (target.current ?? textField.current)?.insert(t) })}>
                   {label}
                 </button>
               ))}
             </div>
-            <label className="label">
+            <div className="label">
               Teks soal
-              <textarea ref={textRef} className="field" value={text} onFocus={(e) => (target.current = { el: e.currentTarget, i: null })} onChange={(e) => setText(e.target.value)} required rows={3} />
-            </label>
+              <MathInput label="Teks soal" multiline value={text} onChange={setText} openPad={openPad} onActivate={(f) => (target.current = f)} handle={textField} />
+            </div>
             <p className="hint mt-0">
-              Rumus: tulis LaTeX di antara tanda $, misal <code>{'$\\frac{1}{2}$'}</code>, atau pakai tombol di atas; rumus masuk ke kolom yang terakhir dipilih. Tulis <code>{'\\$'}</code> untuk tanda dolar biasa.
+              Pakai tombol di atas untuk menyisipkan pecahan, akar, pangkat, atau simbol. Rumus masuk ke kolom yang terakhir dipilih. Klik rumus di kolom untuk mengubah atau menghapusnya.
             </p>
             <div className="grid grid-cols-2 gap-3">
               <label className="label">
@@ -308,7 +296,9 @@ export default function Questions() {
                     checked={o.correct}
                     onChange={(e) => markCorrect(i, e.target.checked)}
                   />
-                  <input className="field mt-0" aria-label={`Opsi ${letter(i)}`} value={o.text} onFocus={(e) => (target.current = { el: e.currentTarget, i })} onChange={(e) => setOpt(i, { text: e.target.value })} required placeholder={`Opsi ${letter(i)}`} />
+                  <div className="min-w-0 flex-1">
+                    <MathInput label={`Opsi ${letter(i)}`} value={o.text} onChange={(v) => setOpt(i, { text: v })} openPad={openPad} onActivate={(f) => (target.current = f)} />
+                  </div>
                   <button type="button" className="btn btn-sm btn-danger shrink-0 px-2" disabled={opts.length <= 2} onClick={() => { target.current = null; setOpts(opts.filter((_, j) => j !== i)) }} aria-label={`Hapus opsi ${letter(i)}`}>
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
                   </button>

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mockFetch, type MockRoutes } from '../test/mockFetch'
 import Questions from './Questions'
 
@@ -14,6 +14,32 @@ const base = (status = 'DRAFT'): MockRoutes => ({
   'GET /api/guru/exams/e1': { status: 200, body: exam(status) },
   'GET /api/guru/exams/e1/questions': { status: 200, body: [q] },
 })
+// MathLive cannot run in jsdom: a stand-in with the same small API the formula pad uses
+vi.mock('mathlive', () => {
+  class MathfieldElement extends HTMLElement {
+    static fontsDirectory: string | null = './fonts/'
+    static soundsDirectory: string | null = './sounds/'
+    value = ''
+    mathVirtualKeyboardPolicy = ''
+    getValue() { return this.value }
+    executeCommand([, t]: [string, string]) {
+      this.value += t.replace('#@', '').replace(/#\?/g, '\\placeholder{}')
+      return true
+    }
+  }
+  customElements.define('math-field', MathfieldElement)
+  return { MathfieldElement }
+})
+
+/** Replaces a formula field's content the way a paste does: `$...$` becomes formula blocks. */
+const fill = (label: string, text: string) => {
+  const el = screen.getByLabelText(label)
+  el.replaceChildren()
+  fireEvent.paste(el, { clipboardData: { getData: () => text } })
+  return el
+}
+const pad = async () => (await screen.findByLabelText('Isi rumus')) as HTMLElement & { value: string }
+
 const renderPage = () =>
   render(
     <MemoryRouter initialEntries={['/exams/e1/questions']}>
@@ -152,24 +178,80 @@ describe('Questions', () => {
     expect(csv.getAttribute('href')).toMatch(/templates\/template-soal\.csv$/)
   })
 
-  it('mathToolbarInsertsAtCursorOfLastFocusedField', async () => {
+  it('toolbarKeyOpensPadAndInsertsFormulaBlockIntoLastFocusedField', async () => {
+    const f = mockFetch({ ...base(), 'POST /api/guru/exams/e1/questions': { status: 201, body: q } })
+    renderPage()
+    await userEvent.type(await screen.findByLabelText('Teks soal'), 'Hitung')
+    const opt = screen.getByLabelText('Opsi A')
+    fireEvent.focus(opt)
+    await userEvent.click(screen.getByRole('button', { name: 'Sisipkan akar' }))
+    expect(screen.getByRole('dialog', { name: 'Rumus' })).toBeTruthy()
+    const mf = await pad()
+    expect(mf.value).toBe('\\sqrt{}')
+    mf.value = '\\sqrt{x}'
+    await userEvent.click(screen.getByRole('button', { name: 'Sisipkan rumus' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    // the option shows the rendered root, not its LaTeX
+    expect(opt.querySelector('.math-chip .katex')).not.toBeNull()
+    expect(opt.querySelectorAll('.math-chip').length).toBe(1)
+    await userEvent.type(screen.getByLabelText('Opsi B'), 'y')
+    await userEvent.click(screen.getByLabelText('Kunci opsi B'))
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan soal' }))
+    await waitFor(() => expect(f.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(true))
+    const fd = f.mock.calls.find(([, i]) => i?.method === 'POST')![1]!.body as FormData
+    expect(fd.get('text')).toBe('Hitung')
+    expect(fd.getAll('option_text')).toEqual(['$\\sqrt{x}$', 'y'])
+  })
+
+  it('padRefusesEmptyBoxesAndFormulasThePhoneRefuses', async () => {
     mockFetch(base())
     renderPage()
-    const opt = await screen.findByLabelText('Opsi A')
-    await userEvent.type(opt, 'x = ')
-    await userEvent.click(screen.getByRole('button', { name: 'Sisipkan pecahan' }))
-    expect((opt as HTMLInputElement).value).toBe('x = $\\frac{a}{b}$')
-    const text = screen.getByLabelText('Teks soal')
-    await userEvent.type(text, 'Hitung')
-    await userEvent.click(screen.getByRole('button', { name: 'Sisipkan akar' }))
-    expect((text as HTMLTextAreaElement).value).toBe('Hitung$\\sqrt{x}$')
+    await userEvent.click(await screen.findByRole('button', { name: 'Sisipkan pecahan' }))
+    const mf = await pad()
+    await userEvent.click(screen.getByRole('button', { name: 'Sisipkan rumus' }))
+    expect(screen.getByRole('alert').textContent).toContain('Isi dulu semua kotak kosong')
+    mf.value = '\\def\\a{1}\\a'
+    await userEvent.click(screen.getByRole('button', { name: 'Sisipkan rumus' }))
+    expect(screen.getByRole('alert').textContent).toContain('tidak akan tampil di HP siswa')
+    expect(screen.getByLabelText('Teks soal').querySelector('.math-chip')).toBeNull()
+  })
+
+  it('clickingAFormulaBlockEditsOrRemovesIt', async () => {
+    mockFetch(base())
+    renderPage()
+    await screen.findByLabelText('Teks soal')
+    const text = fill('Teks soal', 'Nilai $x^{2}$ adalah')
+    const preview = screen.getByRole('region', { name: 'Pratinjau soal' })
+    await userEvent.click(text.querySelector('.math-chip')!)
+    const mf = await pad()
+    expect(mf.value).toBe('x^{2}')
+    mf.value = 'x^{3}'
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan rumus' }))
+    expect((text.querySelector('.math-chip') as HTMLElement).dataset.tex).toBe('x^{3}')
+    await userEvent.click(text.querySelector('.math-chip')!)
+    await pad()
+    await userEvent.click(screen.getByRole('button', { name: 'Hapus rumus' }))
+    expect(text.querySelector('.math-chip')).toBeNull()
+    expect(preview.querySelector('.katex')).toBeNull()
+  })
+
+  it('emptyFieldsAreRefusedBeforeSending', async () => {
+    const f = mockFetch(base())
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Simpan soal' }))
+    expect(await screen.findByText('Teks soal wajib diisi')).toBeTruthy()
+    await userEvent.type(screen.getByLabelText('Teks soal'), 'S')
+    await userEvent.click(screen.getByRole('button', { name: 'Simpan soal' }))
+    expect(await screen.findByText('Semua opsi jawaban wajib diisi')).toBeTruthy()
+    expect(f.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(false)
   })
 
   it('previewRendersFormulaAndOptionsLikeThePhone', async () => {
     mockFetch(base())
     renderPage()
-    fireEvent.change(await screen.findByLabelText('Teks soal'), { target: { value: 'Nilai $x^{2}$ adalah' } })
-    fireEvent.change(screen.getByLabelText('Opsi A'), { target: { value: '$\\sqrt{4}$' } })
+    await screen.findByLabelText('Teks soal')
+    fill('Teks soal', 'Nilai $x^{2}$ adalah')
+    fill('Opsi A', '$\\sqrt{4}$')
     const preview = screen.getByRole('region', { name: 'Pratinjau soal' })
     expect(preview.querySelectorAll('.katex').length).toBe(2)
     expect(within(preview).getByText('A')).toBeTruthy()
@@ -179,13 +261,24 @@ describe('Questions', () => {
     mockFetch(base())
     renderPage()
     const preview = screen.getByRole('region', { name: 'Pratinjau soal' })
-    fireEvent.change(await screen.findByLabelText('Teks soal'), { target: { value: 'Nilai $x^{2}$' } })
+    await screen.findByLabelText('Teks soal')
+    fill('Teks soal', 'Nilai $x^{2}$')
     expect(within(preview).queryByRole('status')).toBeNull()
-    fireEvent.change(screen.getByLabelText('Opsi B'), { target: { value: '$\\def\\a{1}\\a$' } })
+    fill('Opsi B', '$\\def\\a{1}\\a$')
     const warn = within(preview).getByRole('status')
     expect(warn.textContent).toContain('Opsi B')
     expect(warn.textContent).toContain('$\\def\\a{1}\\a$')
     expect(warn.textContent).not.toContain('Soal:')
+  })
+
+  it('editingAQuestionShowsItsFormulasAsBlocks', async () => {
+    const withMath = { ...q, text: 'Akar dari $\\sqrt{9}$?' }
+    mockFetch({ ...base(), 'GET /api/guru/exams/e1/questions': { status: 200, body: [withMath] } })
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Ubah soal 1' }))
+    const text = screen.getByLabelText('Teks soal')
+    expect((text.querySelector('.math-chip') as HTMLElement).dataset.tex).toBe('\\sqrt{9}')
+    expect(text.textContent).toContain('Akar dari')
   })
 
   it('questionListFlagsSavedQuestionWithRefusedFormula', async () => {

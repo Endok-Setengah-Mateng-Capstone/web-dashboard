@@ -91,6 +91,15 @@
   .badge-bad { @apply bg-bad-bg text-bad; }
   .badge-neutral { @apply bg-chip text-muted; }
 
+  /* visual formula field: formulas are blocks the teacher clicks to edit */
+  .math-input { @apply cursor-text text-[17px] leading-relaxed; }
+  .math-input[data-empty="true"]::before { content: attr(data-placeholder); @apply pointer-events-none text-muted/70; }
+  .math-chip { @apply mx-0.5 inline-block cursor-pointer rounded-[6px] bg-brand-soft px-1 align-middle hover:ring-2 hover:ring-brand/30; }
+  .math-chip .katex { font-size: 1.25em; } /* inline fractions are small; teachers read these on a laptop */
+  .math-pad-field { @apply block w-full rounded-ctl border border-line-strong p-3 focus-within:border-brand; }
+  /* the pad's own large keys replace MathLive's keyboard and menu, which only confuse here */
+  .math-pad-field::part(virtual-keyboard-toggle), .math-pad-field::part(menu-toggle) { display: none; }
+
   .alert { @apply rounded-ctl border px-4 py-3 text-sm; }
   .alert-bad { @apply border-bad/25 bg-bad-bg text-bad; }
   .alert-warn { @apply border-warn/25 bg-warn-bg text-warn; }

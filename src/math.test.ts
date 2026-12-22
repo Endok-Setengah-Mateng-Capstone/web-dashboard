@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formulaAllowed, mathSegments, refusedFormulas } from './math'
+import { formulaAllowed, joinSegments, mathSegments, refusedFormulas } from './math'
 
 // Same vectors as the Android MathText tests: keep both in step.
 const T = (s: string) => ({ math: false, s })
@@ -39,5 +39,28 @@ describe('refusedFormulas', () => {
     expect(refusedFormulas('Luas $\\frac{1}{2}$ cm')).toEqual([])
     expect(refusedFormulas('a $\\def\\x{1}$ b $y$')).toEqual(['\\def\\x{1}'])
     expect(refusedFormulas(Array.from({ length: 31 }, (_, i) => `$x_{${i}}$`).join(' '))).toEqual(['x_{30}'])
+  })
+})
+
+describe('joinSegments', () => {
+  // Inverse of mathSegments: what the visual editor stores
+  it.each([
+    'Tanpa rumus', 'Luas $\\frac{1}{2}at$ cm', 'Harga \\$5', 'a $b', '$$', '$x^2$$y$', '$a\\$b$', '',
+  ])('roundTrips %j', (text) => {
+    const segs = mathSegments(text)
+    expect(mathSegments(joinSegments(segs))).toEqual(segs)
+  })
+
+  it('escapesDollarInProseSoItNeverStartsAFormula', () => {
+    expect(joinSegments([T('Rp $5 dan $6')])).toBe('Rp \\$5 dan \\$6')
+    expect(mathSegments(joinSegments([T('Rp $5 dan $6')]))).toEqual([T('Rp $5 dan $6')])
+  })
+
+  it('keepsFormulaAfterProseEndingInBackslash', () => {
+    expect(mathSegments(joinSegments([T('a\\'), M('x')]))).toEqual([T('a\\ '), M('x')])
+  })
+
+  it('dropsEmptyFormulas', () => {
+    expect(joinSegments([T('a'), M(''), T('b')])).toBe('ab')
   })
 })
