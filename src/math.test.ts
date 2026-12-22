@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formulaAllowed, mathSegments } from './math'
+import { formulaAllowed, mathSegments, refusedFormulas } from './math'
 
 // Same vectors as the Android MathText tests: keep both in step.
 const T = (s: string) => ({ math: false, s })
@@ -30,5 +30,14 @@ describe('formulaAllowed', () => {
       expect(formulaAllowed(bad)).toBe(false)
     }
     expect(formulaAllowed('\\left(x\\right)')).toBe(true)
+  })
+})
+
+describe('refusedFormulas', () => {
+  // Formulas the phone shows as raw source: refused ones and every one past the 30th in a text
+  it('listsRefusedAndOverCapFormulas', () => {
+    expect(refusedFormulas('Luas $\\frac{1}{2}$ cm')).toEqual([])
+    expect(refusedFormulas('a $\\def\\x{1}$ b $y$')).toEqual(['\\def\\x{1}'])
+    expect(refusedFormulas(Array.from({ length: 31 }, (_, i) => `$x_{${i}}$`).join(' '))).toEqual(['x_{30}'])
   })
 })

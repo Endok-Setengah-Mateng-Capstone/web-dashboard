@@ -50,8 +50,24 @@ const REPEAT = /\*\s*[{\d+-]/
  * (MathText.kt): at most 300 characters, no macro definitions, \romannumeral, internal `@`
  * commands, \multicolumn, \multirow, \hdotsfor or unescaped `%` (`\%` is fine), and inside an array
  * or tabular no `*` before a brace, digit or sign (column repetition). The phone shows anything else as raw source; it
- * also drops formulas whose image would be huge and renders at most 30 formulas per text, which this
- * preview does not mirror.
+ * also drops formulas whose image would be huge, which only it can measure.
  */
 export const formulaAllowed = (tex: string) =>
   tex.length <= MAX_LATEX && !FORBIDDEN.test(tex) && !(COLUMN_ENV.test(tex) && REPEAT.test(tex))
+
+/** The student app renders at most this many formulas per question or option text. */
+const MAX_FORMULAS = 30
+
+/** Whether the phone renders the `nth` (0-based) formula of a text, `tex`. */
+export const shownOnPhone = (tex: string, nth: number) => nth < MAX_FORMULAS && formulaAllowed(tex)
+
+/** The formulas of `text` that the student app shows as raw source instead of rendering. */
+export const refusedFormulas = (text: string) =>
+  mathSegments(text)
+    .filter((g) => g.math)
+    .filter((g, nth) => !shownOnPhone(g.s, nth))
+    .map((g) => g.s)
+
+/** Why a formula is refused, for teachers. */
+export const FORMULA_RULE =
+  'Rumus maksimal 300 karakter dan 30 rumus per teks, tanpa definisi makro (\\def, \\newcommand, ...), \\romannumeral, perintah ber-@, \\multicolumn, \\multirow, \\hdotsfor, tanda % tanpa \\ di depannya, atau pengulangan kolom *{n} di array.'

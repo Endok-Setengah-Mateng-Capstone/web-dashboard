@@ -175,6 +175,27 @@ describe('Questions', () => {
     expect(within(preview).getByText('A')).toBeTruthy()
   })
 
+  it('previewWarnsAboutFormulasThePhoneWillNotRender', async () => {
+    mockFetch(base())
+    renderPage()
+    const preview = screen.getByRole('region', { name: 'Pratinjau soal' })
+    fireEvent.change(await screen.findByLabelText('Teks soal'), { target: { value: 'Nilai $x^{2}$' } })
+    expect(within(preview).queryByRole('status')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Opsi B'), { target: { value: '$\\def\\a{1}\\a$' } })
+    const warn = within(preview).getByRole('status')
+    expect(warn.textContent).toContain('Opsi B')
+    expect(warn.textContent).toContain('$\\def\\a{1}\\a$')
+    expect(warn.textContent).not.toContain('Soal:')
+  })
+
+  it('questionListFlagsSavedQuestionWithRefusedFormula', async () => {
+    const bad = { ...q, text: 'Hitung $\\romannumeral 5000$' }
+    mockFetch({ ...base(), 'GET /api/guru/exams/e1/questions': { status: 200, body: [bad] } })
+    renderPage()
+    const card = (await screen.findByText(/Ubah soal 1/)).closest('li')!
+    expect(within(card).getByRole('status').textContent).toContain('tidak akan tampil di HP siswa')
+  })
+
   it('publishedExamShowsVersionWarning', async () => {
     mockFetch(base('PUBLISHED'))
     renderPage()

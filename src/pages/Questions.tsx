@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
 import { api, ApiError, errorMessage } from '../api'
-import MathText from '../components/MathText'
+import MathText, { FormulaWarning } from '../components/MathText'
 import RowErrors from '../components/RowErrors'
 import type { Exam, ImportResult, Question, RowError } from '../types'
 
@@ -240,6 +240,9 @@ export default function Questions() {
                     No. {q.no} · {q.qtype === 'SINGLE' ? 'PG' : 'PG Kompleks'} · {poin(q.points)}
                   </div>
                   <p className="mt-1.5 whitespace-pre-wrap"><MathText text={q.text} /></p>
+                  <div className="mt-3 empty:hidden">
+                    <FormulaWarning parts={[{ label: 'Soal', text: q.text }, ...q.options.map((o, i) => ({ label: `Opsi ${letter(i)}`, text: o.text }))]} />
+                  </div>
                   {q.hasImage && (
                     <img src={`/api/guru/questions/${encodeURIComponent(q.id)}/image`} alt={`Gambar soal ${q.no}`} className="mt-3 max-h-48 rounded-ctl border border-line" />
                   )}
@@ -338,6 +341,7 @@ export default function Questions() {
             <div className="text-xs font-medium tracking-wide text-muted uppercase">
               {qtype === 'SINGLE' ? 'PG' : 'PG Kompleks'} · {poin(Number(points.replace(',', '.')) || 1)}
             </div>
+            <FormulaWarning parts={[{ label: 'Soal', text }, ...opts.map((o, i) => ({ label: `Opsi ${letter(i)}`, text: o.text }))]} />
             {text ? <p className="whitespace-pre-wrap"><MathText text={text} /></p> : <p className="hint mt-0">Teks soal tampil di sini.</p>}
             {(imageUrl || (editing?.hasImage && !removeImage)) && (
               <img
