@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { api, ApiError, errorMessage } from '../api'
 import MathInput, { type MathField, type OpenPad } from '../components/MathInput'
 import MathPad, { KEYS } from '../components/MathPad'
@@ -12,7 +12,12 @@ const templates = `${import.meta.env.BASE_URL}templates/`
 const letter = (i: number) => String.fromCharCode(65 + i)
 const poin = (n: number) => `${String(n).replace('.', ',')} poin`
 
+const LEAVE = 'Isian soal belum disimpan dan akan hilang. Lanjutkan?'
+
 interface Opt { text: string; correct: boolean }
+/** The saveable form fields as one string: unsaved input is a difference from the last snapshot. */
+const snap = (text: string, qtype: string, points: string, opts: Opt[], removeImage: boolean) =>
+  JSON.stringify([text, qtype, points, opts, removeImage])
 const blank = (): Opt[] => [{ text: '', correct: false }, { text: '', correct: false }]
 
 export default function Questions() {
@@ -61,7 +66,18 @@ export default function Questions() {
     void load()
   }, [load])
 
+  const [baseline, setBaseline] = useState(() => snap('', 'SINGLE', '1', blank(), false))
+  const dirty = !!image || snap(text, qtype, points, opts, removeImage) !== baseline
+  // closing or reloading the tab with unsaved input asks the browser's own question
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
+
   function reset() {
+    setBaseline(snap('', 'SINGLE', '1', blank(), false))
     setEditing(undefined)
     setText('')
     setQtype('SINGLE')
@@ -72,12 +88,21 @@ export default function Questions() {
     setFormKey((k) => k + 1)
   }
 
+  function cancel() {
+    if (dirty && !confirm(LEAVE)) return
+    reset()
+    setError('')
+  }
+
   function edit(q: Question) {
+    if (dirty && !confirm(LEAVE)) return
+    const o = q.options.map((x) => ({ text: x.text, correct: x.isCorrect }))
+    setBaseline(snap(q.text, q.qtype, String(q.points), o, false))
     setEditing(q)
     setText(q.text)
     setQtype(q.qtype)
     setPoints(String(q.points))
-    setOpts(q.options.map((o) => ({ text: o.text, correct: o.isCorrect })))
+    setOpts(o)
     setImage(undefined)
     setRemoveImage(false)
     setFormKey((k) => k + 1)
@@ -183,12 +208,23 @@ export default function Questions() {
 
   return (
     <div className="space-y-6">
-      <div className="page-head mb-0">
-        <div>
-          <h1 className="page-title">Soal{exam ? `: ${exam.title}` : ''}</h1>
-          <p className="page-sub">{questions.length} soal</p>
+      {/* stays on screen while the form scrolls: back, cancel and save are always one tap away */}
+      <section aria-label="Aksi soal" className="sticky top-0 z-30 -mx-4 -mt-6 flex flex-wrap items-center gap-3 border-b border-line bg-paper/95 px-4 py-3 backdrop-blur md:-mx-9 md:-mt-10 md:px-9">
+        <Link to={`/exams/${id}`} className="btn btn-sm" onClick={(e) => { if (dirty && !confirm(LEAVE)) e.preventDefault() }}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+          Kembali
+        </Link>
+        <div className="min-w-0 flex-1 basis-48">
+          <h1 className="truncate text-xl font-bold text-ink">Soal{exam ? `: ${exam.title}` : ''}</h1>
+          <p className="truncate text-xs text-muted">{questions.length} soal · {editing ? `mengubah soal ${editing.no}` : 'menambah soal baru'}</p>
         </div>
-      </div>
+        <div className="ml-auto flex gap-2">
+          <button type="button" className="btn" disabled={pending || (!editing && !dirty)} onClick={cancel}>Batal</button>
+          <button type="submit" form="question-form" className="btn btn-primary" disabled={pending}>
+            {editing ? 'Simpan perubahan' : 'Simpan soal'}
+          </button>
+        </div>
+      </section>
       {exam?.status === 'PUBLISHED' && (
         <p className="alert alert-warn">
           Mengubah soal akan menerbitkan versi baru; siswa akan mengunduh ulang
@@ -251,8 +287,8 @@ export default function Questions() {
           ))}
         </ul>
 
-        <div className="space-y-6 xl:sticky xl:top-6">
-          <form onSubmit={submit} className="card-pad space-y-4">
+        <div className="space-y-6 xl:sticky xl:top-24">
+          <form id="question-form" onSubmit={submit} className="card-pad space-y-4">
             <h2 className="text-base font-semibold">{editing ? `Ubah soal ${editing.no}` : 'Tambah soal'}</h2>
             <div role="toolbar" aria-label="Sisipkan rumus" className="flex flex-wrap gap-1.5">
               <button type="button" className="btn btn-sm" onClick={() => setPad({ tex: '', save: (t) => (target.current ?? textField.current)?.insert(t) })}>
@@ -318,12 +354,6 @@ export default function Questions() {
                 Hapus gambar
               </label>
             )}
-            <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-              <button type="submit" disabled={pending} className="btn btn-primary">
-                {editing ? 'Simpan perubahan' : 'Simpan soal'}
-              </button>
-              {editing && <button type="button" className="btn" disabled={pending} onClick={reset}>Batal ubah</button>}
-            </div>
           </form>
 
           <section aria-label="Pratinjau soal" className="card-pad space-y-3">

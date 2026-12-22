@@ -238,6 +238,52 @@ describe('Questions', () => {
     expect(preview.querySelector('.katex')).toBeNull()
   })
 
+  it('topBarGoesBackToTheExam', async () => {
+    mockFetch(base())
+    renderPage()
+    const bar = await screen.findByRole('region', { name: 'Aksi soal' })
+    expect(within(bar).getByRole('link', { name: 'Kembali' }).getAttribute('href')).toBe('/exams/e1')
+    expect(within(bar).getByRole('button', { name: 'Simpan soal' })).toBeTruthy()
+  })
+
+  it('backWithUnsavedInputAsksFirst', async () => {
+    mockFetch(base())
+    renderPage()
+    await userEvent.type(await screen.findByLabelText('Teks soal'), 'Belum disimpan')
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false)
+    await userEvent.click(screen.getByRole('link', { name: 'Kembali' }))
+    expect(confirm).toHaveBeenCalledWith('Isian soal belum disimpan dan akan hilang. Lanjutkan?')
+    expect(screen.getByLabelText('Teks soal').textContent).toContain('Belum disimpan') // still on the page
+    confirm.mockRestore()
+  })
+
+  it('cancelClearsTheFormAfterConfirmingUnsavedInput', async () => {
+    mockFetch(base())
+    renderPage()
+    const bar = await screen.findByRole('region', { name: 'Aksi soal' })
+    expect(within(bar).getByRole('button', { name: 'Batal' })).toBeDisabled() // nothing to cancel yet
+    await userEvent.type(screen.getByLabelText('Teks soal'), 'Draf')
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    await userEvent.click(within(bar).getByRole('button', { name: 'Batal' }))
+    expect(screen.getByLabelText('Teks soal').textContent).toContain('Draf')
+    await userEvent.click(within(bar).getByRole('button', { name: 'Batal' }))
+    expect(screen.getByLabelText('Teks soal').textContent).not.toContain('Draf')
+    confirm.mockRestore()
+  })
+
+  it('cancelEditGoesBackToAddingWithoutAskingWhenNothingChanged', async () => {
+    mockFetch(base())
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: 'Ubah soal 1' }))
+    const bar = screen.getByRole('region', { name: 'Aksi soal' })
+    expect(within(bar).getByRole('button', { name: 'Simpan perubahan' })).toBeTruthy()
+    const confirm = vi.spyOn(window, 'confirm')
+    await userEvent.click(within(bar).getByRole('button', { name: 'Batal' }))
+    expect(confirm).not.toHaveBeenCalled()
+    expect(within(bar).getByRole('button', { name: 'Simpan soal' })).toBeTruthy()
+    confirm.mockRestore()
+  })
+
   it('emptyFieldsAreRefusedBeforeSending', async () => {
     const f = mockFetch(base())
     renderPage()
