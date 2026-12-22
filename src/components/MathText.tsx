@@ -23,7 +23,7 @@ export default function MathText({ text }: { text: string }) {
         ) : formulaAllowed(g.s) ? (
           <Formula key={i} tex={g.s} />
         ) : (
-          <span key={i} className="text-bad" title="Rumus ini tidak akan tampil di HP siswa: maksimal 300 karakter, tanpa definisi makro, \romannumeral, atau pengulangan kolom *{n} di array">
+          <span key={i} className="text-bad" title="Rumus ini tidak akan tampil di HP siswa: maksimal 300 karakter, tanpa definisi makro, \romannumeral, perintah ber-@, atau pengulangan kolom *{n} di array">
             {`$${g.s}$`}
           </span>
         ),
