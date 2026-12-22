@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
@@ -150,6 +150,29 @@ describe('Questions', () => {
     expect(word.hasAttribute('download')).toBe(true)
     const csv = screen.getByRole('link', { name: 'Unduh template CSV' })
     expect(csv.getAttribute('href')).toMatch(/templates\/template-soal\.csv$/)
+  })
+
+  it('mathToolbarInsertsAtCursorOfLastFocusedField', async () => {
+    mockFetch(base())
+    renderPage()
+    const opt = await screen.findByLabelText('Opsi A')
+    await userEvent.type(opt, 'x = ')
+    await userEvent.click(screen.getByRole('button', { name: 'Sisipkan pecahan' }))
+    expect((opt as HTMLInputElement).value).toBe('x = $\\frac{a}{b}$')
+    const text = screen.getByLabelText('Teks soal')
+    await userEvent.type(text, 'Hitung')
+    await userEvent.click(screen.getByRole('button', { name: 'Sisipkan akar' }))
+    expect((text as HTMLTextAreaElement).value).toBe('Hitung$\\sqrt{x}$')
+  })
+
+  it('previewRendersFormulaAndOptionsLikeThePhone', async () => {
+    mockFetch(base())
+    renderPage()
+    fireEvent.change(await screen.findByLabelText('Teks soal'), { target: { value: 'Nilai $x^{2}$ adalah' } })
+    fireEvent.change(screen.getByLabelText('Opsi A'), { target: { value: '$\\sqrt{4}$' } })
+    const preview = screen.getByRole('region', { name: 'Pratinjau soal' })
+    expect(preview.querySelectorAll('.katex').length).toBe(2)
+    expect(within(preview).getByText('A')).toBeTruthy()
   })
 
   it('publishedExamShowsVersionWarning', async () => {

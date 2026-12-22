@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
 import { api, ApiError, errorMessage } from '../api'
+import MathText from '../components/MathText'
 import RowErrors from '../components/RowErrors'
 import type { Exam, ImportResult, Question, RowError } from '../types'
 
@@ -8,6 +9,24 @@ const MAX_IMAGE = 5 * 1024 * 1024 // server shrinks it to 1280 px before storing
 const templates = `${import.meta.env.BASE_URL}templates/`
 const letter = (i: number) => String.fromCharCode(65 + i)
 const poin = (n: number) => `${String(n).replace('.', ',')} poin`
+
+// [button text, spoken name, LaTeX]: commands both KaTeX (web) and JLatexMath (phone) render
+const SNIPPETS: [string, string, string][] = [
+  ['a/b', 'pecahan', '\\frac{a}{b}'],
+  ['√x', 'akar', '\\sqrt{x}'],
+  ['x²', 'pangkat', 'x^{2}'],
+  ['x₁', 'indeks', 'x_{1}'],
+  ['π', 'pi', '\\pi'],
+  ['×', 'kali', '\\times'],
+  ['÷', 'bagi', '\\div'],
+  ['±', 'plus minus', '\\pm'],
+  ['≤', 'kurang dari sama dengan', '\\le'],
+  ['≥', 'lebih dari sama dengan', '\\ge'],
+  ['≠', 'tidak sama dengan', '\\ne'],
+  ['°', 'derajat', '^{\\circ}'],
+  ['∫', 'integral', '\\int_{a}^{b}'],
+  ['Σ', 'sigma', '\\sum_{i=1}^{n}'],
+]
 
 interface Opt { text: string; correct: boolean }
 const blank = (): Opt[] => [{ text: '', correct: false }, { text: '', correct: false }]
@@ -32,6 +51,11 @@ export default function Questions() {
   const [file, setFile] = useState<File>()
   const [errorUnit, setErrorUnit] = useState<'Baris' | 'Soal'>('Baris')
   const [formKey, setFormKey] = useState(0) // remounts the image input to clear it
+  // last focused text field (null index = question text): where the formula toolbar inserts
+  const target = useRef<{ el: HTMLInputElement | HTMLTextAreaElement; i: number | null } | null>(null)
+  const textRef = useRef<HTMLTextAreaElement>(null)
+  const imageUrl = useMemo(() => (image ? URL.createObjectURL?.(image) : undefined), [image])
+  useEffect(() => () => { if (imageUrl) URL.revokeObjectURL(imageUrl) }, [imageUrl])
   const [fileKey, setFileKey] = useState(0) // remounts the import input; cleared together with `file`
 
   const load = useCallback(async () => {
@@ -82,7 +106,22 @@ export default function Questions() {
     }
   }
 
-  const setOpt = (i: number, patch: Partial<Opt>) => setOpts(opts.map((o, j) => (j === i ? { ...o, ...patch } : o)))
+  const setOpt = (i: number, patch: Partial<Opt>) => setOpts((p) => p.map((o, j) => (j === i ? { ...o, ...patch } : o)))
+
+  function insertFormula(tex: string) {
+    const t = target.current ?? (textRef.current && { el: textRef.current, i: null })
+    if (!t) return
+    const snippet = `$${tex}$`
+    const start = t.el.selectionStart ?? t.el.value.length
+    const end = t.el.selectionEnd ?? start
+    const value = t.el.value.slice(0, start) + snippet + t.el.value.slice(end)
+    if (t.i === null) setText(value)
+    else setOpt(t.i, { text: value })
+    requestAnimationFrame(() => {
+      t.el.focus()
+      t.el.setSelectionRange(start + snippet.length, start + snippet.length)
+    })
+  }
   const markCorrect = (i: number, on: boolean) =>
     setOpts(opts.map((o, j) => (qtype === 'SINGLE' ? { ...o, correct: j === i } : j === i ? { ...o, correct: on } : o)))
 
@@ -200,7 +239,7 @@ export default function Questions() {
                   <div className="text-xs font-medium tracking-wide text-muted uppercase">
                     No. {q.no} · {q.qtype === 'SINGLE' ? 'PG' : 'PG Kompleks'} · {poin(q.points)}
                   </div>
-                  <p className="mt-1.5 whitespace-pre-wrap">{q.text}</p>
+                  <p className="mt-1.5 whitespace-pre-wrap"><MathText text={q.text} /></p>
                   {q.hasImage && (
                     <img src={`/api/guru/questions/${encodeURIComponent(q.id)}/image`} alt={`Gambar soal ${q.no}`} className="mt-3 max-h-48 rounded-ctl border border-line" />
                   )}
@@ -209,7 +248,7 @@ export default function Questions() {
                       <li key={o.id} className={`flex gap-2 rounded-ctl px-2.5 py-1.5 ${o.isCorrect ? 'bg-ok-bg font-medium text-ok' : 'bg-paper'}`}>
                         <span className="font-mono">{letter(i)}.</span>
                         <span>
-                          {o.text}
+                          <MathText text={o.text} />
                           {o.isCorrect && ' (kunci)'}
                         </span>
                       </li>
@@ -228,10 +267,20 @@ export default function Questions() {
         <div className="space-y-6 xl:sticky xl:top-6">
           <form onSubmit={submit} className="card-pad space-y-4">
             <h2 className="text-base font-semibold">{editing ? `Ubah soal ${editing.no}` : 'Tambah soal'}</h2>
+            <div role="toolbar" aria-label="Sisipkan rumus" className="flex flex-wrap gap-1">
+              {SNIPPETS.map(([label, name, tex]) => (
+                <button key={name} type="button" className="btn btn-sm px-2 font-mono" aria-label={`Sisipkan ${name}`} title={`Sisipkan ${name}`} onClick={() => insertFormula(tex)}>
+                  {label}
+                </button>
+              ))}
+            </div>
             <label className="label">
               Teks soal
-              <textarea className="field" value={text} onChange={(e) => setText(e.target.value)} required rows={3} />
+              <textarea ref={textRef} className="field" value={text} onFocus={(e) => (target.current = { el: e.currentTarget, i: null })} onChange={(e) => setText(e.target.value)} required rows={3} />
             </label>
+            <p className="hint mt-0">
+              Rumus: tulis LaTeX di antara tanda $, misal <code>{'$\\frac{1}{2}$'}</code>, atau pakai tombol di atas; rumus masuk ke kolom yang terakhir dipilih. Tulis <code>{'\\$'}</code> untuk tanda dolar biasa.
+            </p>
             <div className="grid grid-cols-2 gap-3">
               <label className="label">
                 Tipe soal
@@ -256,8 +305,8 @@ export default function Questions() {
                     checked={o.correct}
                     onChange={(e) => markCorrect(i, e.target.checked)}
                   />
-                  <input className="field mt-0" aria-label={`Opsi ${letter(i)}`} value={o.text} onChange={(e) => setOpt(i, { text: e.target.value })} required placeholder={`Opsi ${letter(i)}`} />
-                  <button type="button" className="btn btn-sm btn-danger shrink-0 px-2" disabled={opts.length <= 2} onClick={() => setOpts(opts.filter((_, j) => j !== i))} aria-label={`Hapus opsi ${letter(i)}`}>
+                  <input className="field mt-0" aria-label={`Opsi ${letter(i)}`} value={o.text} onFocus={(e) => (target.current = { el: e.currentTarget, i })} onChange={(e) => setOpt(i, { text: e.target.value })} required placeholder={`Opsi ${letter(i)}`} />
+                  <button type="button" className="btn btn-sm btn-danger shrink-0 px-2" disabled={opts.length <= 2} onClick={() => { target.current = null; setOpts(opts.filter((_, j) => j !== i)) }} aria-label={`Hapus opsi ${letter(i)}`}>
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
                   </button>
                 </div>
@@ -283,6 +332,29 @@ export default function Questions() {
               {editing && <button type="button" className="btn" disabled={pending} onClick={reset}>Batal ubah</button>}
             </div>
           </form>
+
+          <section aria-label="Pratinjau soal" className="card-pad space-y-3">
+            <h2 className="text-base font-semibold">Pratinjau di HP siswa</h2>
+            <div className="text-xs font-medium tracking-wide text-muted uppercase">
+              {qtype === 'SINGLE' ? 'PG' : 'PG Kompleks'} · {poin(Number(points.replace(',', '.')) || 1)}
+            </div>
+            {text ? <p className="whitespace-pre-wrap"><MathText text={text} /></p> : <p className="hint mt-0">Teks soal tampil di sini.</p>}
+            {(imageUrl || (editing?.hasImage && !removeImage)) && (
+              <img
+                src={imageUrl ?? `/api/guru/questions/${encodeURIComponent(editing!.id)}/image`}
+                alt="Pratinjau gambar soal"
+                className="max-h-56 rounded-ctl border border-line"
+              />
+            )}
+            <ul className="space-y-1.5 text-sm">
+              {opts.map((o, i) => (
+                <li key={i} className="flex gap-2 rounded-ctl border border-line px-2.5 py-1.5">
+                  <span className="font-mono font-medium">{letter(i)}</span>
+                  <span className="min-w-0 break-words"><MathText text={o.text} /></span>
+                </li>
+              ))}
+            </ul>
+          </section>
 
           <form onSubmit={importFile} className="card-pad space-y-4">
             <h2 className="text-base font-semibold">Impor soal dari Word atau CSV</h2>
